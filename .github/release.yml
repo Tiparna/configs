@@ -1,0 +1,6 @@
+# Dependabot's titles name scoped npm packages as bare @words, which the generated release notes would link as GitHub accounts.
+changelog:
+  exclude:
+    authors:
+      - dependabot
+      - dependabot[bot]
