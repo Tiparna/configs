@@ -11,13 +11,10 @@ The shared PHPCS profiles check code against the PHP and WordPress floors that `
 
 ## Installation
 
-Add the VCS repository and require the package as a development dependency:
+Require the package from Packagist as a development dependency:
 
 ```json
 {
-	"repositories": [
-		{ "type": "vcs", "url": "https://github.com/tiparna/configs.git" }
-	],
 	"require-dev": {
 		"tiparna/configs": "^2.0"
 	}
