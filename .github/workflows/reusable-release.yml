@@ -9,7 +9,7 @@ on:
         type: string
         required: true
       project-path:
-        description: 'Path to the project, relative to the repository root, of letters, digits, dots, underscores, hyphens and slashes without a .. segment. Composer and npm install here, so composer.json, requiring ahegyes/wordpress-configs under require-dev, package.json and package-lock.json are required, the npm manifest declaring a Node version and @wordpress/env, whose locked version runs the built-artifact test.'
+        description: 'Path to the project, relative to the repository root, of letters, digits, dots, underscores, hyphens and slashes without a .. segment. Composer and npm install here, so composer.json, requiring tiparna/configs under require-dev, package.json and package-lock.json are required, the npm manifest declaring a Node version and @wordpress/env, whose locked version runs the built-artifact test.'
         type: string
         required: false
         default: '.'
@@ -251,7 +251,7 @@ jobs:
           fi
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ${{ inputs.project-path }}/package.json
           package-manager-cache: false
@@ -265,9 +265,9 @@ jobs:
       - name: Install the release tools
         working-directory: ${{ inputs.project-path }}
         run: |
-          locked="$(composer config vendor-dir)/ahegyes/wordpress-configs/php/release"
+          locked="$(composer config vendor-dir)/tiparna/configs/php/release"
           if [ ! -f "$locked/composer.lock" ]; then
-            echo "::error::$locked/composer.lock is missing. The release installs its WP-CLI commands from ahegyes/wordpress-configs, so the plugin requires it under require-dev."
+            echo "::error::$locked/composer.lock is missing. The release installs its WP-CLI commands from tiparna/configs, so the plugin requires it under require-dev."
             exit 1
           fi
           tools="$RUNNER_TEMP/release-tools"
@@ -595,7 +595,7 @@ jobs:
           tools: composer:v2
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ${{ inputs.project-path }}/package.json
           package-manager-cache: false

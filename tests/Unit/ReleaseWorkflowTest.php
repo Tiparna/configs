@@ -1,10 +1,10 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\Config\Tests\Unit;
+namespace Tiparna\Config\Tests\Unit;
 
-use DeepWebSolutions\Config\Tests\Support\RunsWorkflowStepsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\Config\Tests\Support\RunsWorkflowStepsTrait;
 
 final class ReleaseWorkflowTest extends TestCase {
 	use RunsWorkflowStepsTrait;
@@ -721,8 +721,8 @@ final class ReleaseWorkflowTest extends TestCase {
 	public function test_the_release_tools_install_from_the_lock_in_the_plugin_s_configs(): void {
 		$this->write_project(
 			array(
-				'vendor/ahegyes/wordpress-configs/php/release/composer.json' => '{"require": {"wp-cli/wp-cli": "^3.0"}}',
-				'vendor/ahegyes/wordpress-configs/php/release/composer.lock' => '{"packages": []}',
+				'vendor/tiparna/configs/php/release/composer.json' => '{"require": {"wp-cli/wp-cli": "^3.0"}}',
+				'vendor/tiparna/configs/php/release/composer.lock' => '{"packages": []}',
 			)
 		);
 		$this->write_fake_composer();
@@ -733,7 +733,7 @@ final class ReleaseWorkflowTest extends TestCase {
 		self::assertSame( 0, $result['status'], $result['output'] );
 		$tools = $this->work_dir . '/runner-temp/release-tools';
 		self::assertSame( array( "composer install --working-dir=$tools --no-interaction --no-progress --prefer-dist --ignore-platform-req=php+" ), \file( $this->work_dir . '/calls', \FILE_IGNORE_NEW_LINES ) );
-		self::assertFileEquals( $this->work_dir . '/project/vendor/ahegyes/wordpress-configs/php/release/composer.lock', "$tools/composer.lock" );
+		self::assertFileEquals( $this->work_dir . '/project/vendor/tiparna/configs/php/release/composer.lock', "$tools/composer.lock" );
 		self::assertSame( "$tools/vendor/bin\n", \file_get_contents( $this->work_dir . '/github-path' ) );
 	}
 
@@ -743,7 +743,7 @@ final class ReleaseWorkflowTest extends TestCase {
 		$result = $this->run_build_step( 'Install the release tools', $this->release_tools_env() );
 
 		self::assertSame( 1, $result['status'], $result['output'] );
-		self::assertMatchesRegularExpression( '/^::error::.*ahegyes\/wordpress-configs.*require-dev/m', $result['output'] );
+		self::assertMatchesRegularExpression( '/^::error::.*tiparna\/configs.*require-dev/m', $result['output'] );
 		self::assertFileDoesNotExist( $this->work_dir . '/calls' );
 	}
 

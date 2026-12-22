@@ -1,5 +1,5 @@
 {
-	"name": "ahegyes/wordpress-configs-release-tools",
+	"name": "tiparna/configs-release-tools",
 	"description": "The WP-CLI commands that reusable-release.yml builds a plugin's translation template and archive with.",
 	"license": "MIT",
 	"config": {

@@ -1,5 +1,5 @@
 name: Feature request
-description: Propose a new capability for wordpress-configs.
+description: Propose a new capability for tiparna/configs.
 labels: [enhancement, triage]
 body:
   - type: dropdown

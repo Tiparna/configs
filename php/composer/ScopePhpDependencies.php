@@ -1,12 +1,11 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\Config\Composer;
+namespace Tiparna\Config\Composer;
 
 use Composer\ClassMapGenerator\ClassMapGenerator;
 use Composer\Factory;
 use Composer\InstalledVersions;
 use Composer\Script\Event;
-use DeepWebSolutions\Config\Composer\Visitors\ScopedSymbolCollector;
 use Humbug\PhpScoper\Configuration\RegexChecker;
 use JetBrains\PHPStormStub\PhpStormStubsMap;
 use PhpParser\Error;
@@ -16,6 +15,7 @@ use PhpParser\NodeVisitor\ParentConnectingVisitor;
 use PhpParser\ParserFactory;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
+use Tiparna\Config\Composer\Visitors\ScopedSymbolCollector;
 
 /**
  * Scopes a project's dependencies into its vendor-prefixed directory with php-scoper and writes their autoloader.

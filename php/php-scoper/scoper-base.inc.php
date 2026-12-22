@@ -2,13 +2,13 @@
 /**
  * Returns the php-scoper config that prefixes the packages a project names, and their runtime dependencies, with the project's own namespace.
  *
- * @package DeepWebSolutions\Config
+ * @package Tiparna\Config
  */
 
-use DeepWebSolutions\Config\Composer\GlobalSymbols;
-use DeepWebSolutions\Config\Composer\Manifest;
-use DeepWebSolutions\Config\Composer\ScopedPackages;
 use Symfony\Component\Finder\Finder;
+use Tiparna\Config\Composer\GlobalSymbols;
+use Tiparna\Config\Composer\Manifest;
+use Tiparna\Config\Composer\ScopedPackages;
 
 /**
  * Returns the php-scoper config for a project.

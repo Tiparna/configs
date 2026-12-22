@@ -1,5 +1,5 @@
 {
-	"name": "@ahegyes/wordpress-configs-block-json-tools",
+	"name": "@tiparna/configs-block-json-tools",
 	"description": "The ajv-cli that reusable-block-json-check.yml validates block.json files with.",
 	"license": "MIT",
 	"private": true,

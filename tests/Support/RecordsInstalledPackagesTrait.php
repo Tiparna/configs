@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\Config\Tests\Support;
+namespace Tiparna\Config\Tests\Support;
 
 trait RecordsInstalledPackagesTrait {
 	protected static function record_installed_packages( string $vendor_dir, array $root, array $packages ): void {

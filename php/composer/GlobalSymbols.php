@@ -1,14 +1,14 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\Config\Composer;
+namespace Tiparna\Config\Composer;
 
 use Composer\InstalledVersions;
-use DeepWebSolutions\Config\Composer\Visitors\StubSymbolCollector;
 use PhpParser\Error;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use Symfony\Component\Finder\Finder;
+use Tiparna\Config\Composer\Visitors\StubSymbolCollector;
 
 /**
  * Collects the WordPress, Action Scheduler, stub-declared and dropped-package symbols that scoping leaves global.

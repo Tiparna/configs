@@ -41,7 +41,7 @@
 		<!-- Short ternary `?:` allowed workspace-wide. -->
 		<exclude name="Universal.Operators.DisallowShortTernary"/>
 	</rule>
-	<config name="minimum_wp_version" value="7.1"/>
+	<config name="minimum_wp_version" value="7.2"/>
 
 	<!-- Sub-rule property customisations. -->
 	<rule ref="WordPress.NamingConventions.ValidHookName">

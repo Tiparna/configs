@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\Config\Composer\Visitors;
+namespace Tiparna\Config\Composer\Visitors;
 
 use PhpParser\Error;
 use PhpParser\Node;

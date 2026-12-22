@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report a vulnerability privately through [GitHub's security advisory form](https://github.com/ahegyes/wordpress-configs/security/advisories/new), never in a public issue. The first response comes within 7 days. Once a fix is released, the advisory credits the reporter, unless they ask to stay anonymous.
+Report a vulnerability privately through [GitHub's security advisory form](https://github.com/tiparna/configs/security/advisories/new), never in a public issue. The first response comes within 7 days. Once a fix is released, the advisory credits the reporter, unless they ask to stay anonymous.
 
 ## Supported version
 
