@@ -98,7 +98,10 @@ test( 'eslint.config.base.mjs', async () => {
 		'tests/EndToEnd/probe.spec.ts',
 	] ) {
 		const e2e = await eslint.calculateConfigForFile( resolve( path ) );
-		const rules = Object.keys( e2e?.rules ?? {} );
+		// A rule a config switches off stays in the calculated config, and eslint-config-prettier switches off every plugin's formatting rules.
+		const rules = Object.entries( e2e?.rules ?? {} )
+			.filter( ( [ , [ severity ] ] ) => 0 !== severity )
+			.map( ( [ rule ] ) => rule );
 		assert.ok(
 			rules.some( ( rule ) => rule.startsWith( 'playwright/' ) ),
 			`${ path } does not get the Playwright rules`
