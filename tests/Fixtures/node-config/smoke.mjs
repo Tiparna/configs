@@ -165,7 +165,7 @@ test( 'stylelint.config.base.js', async () => {
 		'@wordpress/stylelint-config is not extended'
 	);
 	assert.ok(
-		config.rules[ '@stylistic/indentation' ],
+		config.rules[ '@stylistic/scss/indentation' ],
 		'the stylistic SCSS preset is not extended'
 	);
 
