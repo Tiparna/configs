@@ -171,7 +171,7 @@ return ( require __DIR__ . '/vendor/tiparna/configs/php/php-scoper/scoper-base.i
 
 ## Node baselines
 
-`node/` holds one baseline per tool, which a project extends and overrides. The package declares the tools behind them as peer dependencies, floored at the versions it is tested against. `typescript` stays below 7, because typescript-eslint, which the ESLint base loads, refuses TypeScript 7.
+`node/` holds one baseline per tool, which a project extends and overrides. The package declares the tools behind them as peer dependencies, floored at versions it has been tested against. `typescript` stays below 7, because typescript-eslint, which the ESLint base loads, refuses TypeScript 7.
 
 The package depends on `prettier` as an alias of `wp-prettier`, so a consumer's `wp-scripts format` runs WordPress's fork of Prettier.
 

@@ -38,9 +38,9 @@
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.0",
-		"@wordpress/eslint-plugin": "^29.0.0",
-		"@wordpress/scripts": "^37.3.0",
-		"@wordpress/stylelint-config": "^27.3.0",
+		"@wordpress/eslint-plugin": "^30.0.1",
+		"@wordpress/scripts": "^38.0.1",
+		"@wordpress/stylelint-config": "^28.0.1",
 		"typescript": "^6.0.3"
 	},
 	"overrides": {
