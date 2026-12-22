@@ -1,14 +1,14 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\Config\Tests\Unit;
+namespace Tiparna\Config\Tests\Unit;
 
-use DeepWebSolutions\Config\Composer\ScopedPackages;
-use DeepWebSolutions\Config\Tests\Support\RecordsInstalledPackagesTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
+use Tiparna\Config\Composer\ScopedPackages;
+use Tiparna\Config\Tests\Support\RecordsInstalledPackagesTrait;
 
 #[CoversClass( ScopedPackages::class )]
 final class ScopedPackagesTest extends TestCase {

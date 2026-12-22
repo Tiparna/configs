@@ -1,18 +1,18 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\Config\Tests\Unit;
+namespace Tiparna\Config\Tests\Unit;
 
 use Composer\Composer;
 use Composer\IO\NullIO;
 use Composer\Script\Event;
 use Composer\Util\Platform;
-use DeepWebSolutions\Config\Composer\ScopePhpDependencies;
-use DeepWebSolutions\Config\Tests\Support\RecordsInstalledPackagesTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
+use Tiparna\Config\Composer\ScopePhpDependencies;
+use Tiparna\Config\Tests\Support\RecordsInstalledPackagesTrait;
 
 #[CoversClass( ScopePhpDependencies::class )]
 final class ScopePhpDependenciesTest extends TestCase {
