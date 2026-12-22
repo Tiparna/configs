@@ -1,5 +1,5 @@
 {
-	"name": "@ahegyes/wordpress-configs",
+	"name": "@tiparna/configs",
 	"version": "0.0.0",
 	"private": true,
 	"type": "commonjs",
@@ -7,9 +7,9 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/ahegyes/wordpress-configs.git"
+		"url": "git+https://github.com/tiparna/configs.git"
 	},
-	"bugs": "https://github.com/ahegyes/wordpress-configs/issues",
+	"bugs": "https://github.com/tiparna/configs/issues",
 	"engines": {
 		"node": ">=26",
 		"npm": ">=11"

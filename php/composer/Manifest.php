@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\Config\Composer;
+namespace Tiparna\Config\Composer;
 
 /**
  * Reads Composer's JSON files and the extra entries the scoping pipeline takes from a manifest.

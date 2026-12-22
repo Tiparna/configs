@@ -2,7 +2,7 @@
 /**
  * Returns the fixes php-css-parser needs to work under a prefix.
  *
- * @package DeepWebSolutions\Config
+ * @package Tiparna\Config
  */
 
 return array(

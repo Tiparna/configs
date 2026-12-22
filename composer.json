@@ -1,5 +1,5 @@
 {
-	"name": "ahegyes/wordpress-configs",
+	"name": "tiparna/configs",
 	"type": "library",
 
 	"description": "Shared tooling that lets WordPress projects be checked, scoped and released the same way.",
@@ -7,7 +7,7 @@
 	"authors": [
 		{
 			"name": "Contributors",
-			"homepage": "https://github.com/ahegyes/wordpress-configs/graphs/contributors"
+			"homepage": "https://github.com/tiparna/configs/graphs/contributors"
 		}
 	],
 
@@ -66,7 +66,7 @@
 	},
 	"autoload-dev": {
 		"psr-4": {
-			"DeepWebSolutions\\Config\\Tests\\": "tests/"
+			"Tiparna\\Config\\Tests\\": "tests/"
 		},
 		"exclude-from-classmap": [
 			"/tests/Fixtures/"

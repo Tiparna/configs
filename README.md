@@ -1,4 +1,4 @@
-# wordpress-configs
+# configs
 
 Shared tooling that lets WordPress projects be checked, scoped and released the same way.
 
@@ -16,10 +16,10 @@ Add the VCS repository and require the package as a development dependency:
 ```json
 {
 	"repositories": [
-		{ "type": "vcs", "url": "https://github.com/ahegyes/wordpress-configs.git" }
+		{ "type": "vcs", "url": "https://github.com/tiparna/configs.git" }
 	],
 	"require-dev": {
-		"ahegyes/wordpress-configs": "^2.0"
+		"tiparna/configs": "^2.0"
 	}
 }
 ```
@@ -44,7 +44,7 @@ The Node baselines resolve through `node_modules`, so a project that uses them a
 ```json
 {
 	"devDependencies": {
-		"@ahegyes/wordpress-configs": "git+https://github.com/ahegyes/wordpress-configs.git#v2.0.0"
+		"@tiparna/configs": "git+https://github.com/tiparna/configs.git#v2.0.0"
 	}
 }
 ```
@@ -67,7 +67,7 @@ Create a `phpcs.dist.xml` that extends the production profile and names the proj
 ```xml
 <?xml version="1.0"?>
 <ruleset name="Project">
-	<rule ref="./vendor/ahegyes/wordpress-configs/php/quality-assurance/phpcs.dist.xml"/>
+	<rule ref="./vendor/tiparna/configs/php/quality-assurance/phpcs.dist.xml"/>
 
 	<rule ref="WordPress.WP.I18n">
 		<properties>
@@ -106,7 +106,7 @@ Create a `phpstan.dist.neon`:
 
 ```neon
 includes:
-	- vendor/ahegyes/wordpress-configs/php/quality-assurance/phpstan.dist.neon
+	- vendor/tiparna/configs/php/quality-assurance/phpstan.dist.neon
 
 parameters:
 	paths:
@@ -123,7 +123,7 @@ includes:
 	- vendor/szepeviktor/phpstan-wordpress/extension.neon
 	- vendor/johnbillion/wp-compat/extension.neon
 	- vendor/swissspidy/phpstan-no-private/rules.neon
-	- vendor/ahegyes/wordpress-configs/php/quality-assurance/phpstan.dist.neon
+	- vendor/tiparna/configs/php/quality-assurance/phpstan.dist.neon
 ```
 
 ## Dependency scoping
@@ -151,7 +151,7 @@ Declare the scoping prefix, load the generated autoloader, and scope after every
 	},
 	"scripts": {
 		"post-autoload-dump": [
-			"DeepWebSolutions\\Config\\Composer\\ScopePhpDependencies::postAutoloadDump"
+			"Tiparna\\Config\\Composer\\ScopePhpDependencies::postAutoloadDump"
 		]
 	},
 	"extra": {
@@ -165,7 +165,7 @@ Create `scoper.inc.php` at the project root and name the packages to scope:
 ```php
 <?php declare( strict_types=1 );
 
-return ( require __DIR__ . '/vendor/ahegyes/wordpress-configs/php/php-scoper/scoper-base.inc.php' )( __DIR__, 'dompdf/dompdf', 'php-di/php-di' );
+return ( require __DIR__ . '/vendor/tiparna/configs/php/php-scoper/scoper-base.inc.php' )( __DIR__, 'dompdf/dompdf', 'php-di/php-di' );
 ```
 
 `postAutoloadDump` scopes only in development mode, so a production install keeps the scoped output it ships; `composer dump-autoload` scopes again by hand.
@@ -189,7 +189,7 @@ TypeScript extends the base by path:
 
 ```json
 {
-	"extends": "@ahegyes/wordpress-configs/node/tsconfig.base.json",
+	"extends": "@tiparna/configs/node/tsconfig.base.json",
 	"include": ["client/**/*"]
 }
 ```
@@ -199,7 +199,7 @@ The tsconfig takes effect only through the project's `tsc` script, because wp-sc
 ESLint spreads the base:
 
 ```js
-import baseConfig from '@ahegyes/wordpress-configs/node/eslint.config.base.mjs';
+import baseConfig from '@tiparna/configs/node/eslint.config.base.mjs';
 
 export default [ ...baseConfig ];
 ```
@@ -207,7 +207,7 @@ export default [ ...baseConfig ];
 Stylelint spreads the base, because Stylelint ignores the `ignoreFiles` of a config loaded through `extends`:
 
 ```js
-const baseConfig = require( '@ahegyes/wordpress-configs/node/stylelint.config.base.js' );
+const baseConfig = require( '@tiparna/configs/node/stylelint.config.base.js' );
 
 module.exports = { ...baseConfig };
 ```
@@ -216,7 +216,7 @@ Playwright calls the factory with the port the wp-env config serves on (8888 whe
 
 ```js
 const { defineConfig } = require( '@playwright/test' );
-const baseConfig = require( '@ahegyes/wordpress-configs/node/playwright.config.base.js' )( { port: 8888 } );
+const baseConfig = require( '@tiparna/configs/node/playwright.config.base.js' )( { port: 8888 } );
 
 module.exports = defineConfig( { ...baseConfig, use: { ...baseConfig.use } } );
 ```

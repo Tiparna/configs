@@ -56,7 +56,7 @@ The two shared profiles run as two scripts, one over the project and one over `t
 }
 ```
 
-Each project ruleset references its shared profile with a leading `./`, as in `<rule ref="./vendor/ahegyes/wordpress-configs/php/quality-assurance/phpcs.dist.xml"/>`. PHPCS does not treat a bare `vendor/…` reference as a path, so any exclude pattern, severity or property inside that `<rule>` element is silently ignored.
+Each project ruleset references its shared profile with a leading `./`, as in `<rule ref="./vendor/tiparna/configs/php/quality-assurance/phpcs.dist.xml"/>`. PHPCS does not treat a bare `vendor/…` reference as a path, so any exclude pattern, severity or property inside that `<rule>` element is silently ignored.
 
 `phpcbf` exits with 1 after it fixes a file, so the two format scripts stay separate instead of one script running both.
 
@@ -79,7 +79,7 @@ The project ruleset includes it after the profile:
 ```xml
 <?xml version="1.0"?>
 <ruleset name="Project">
-	<rule ref="./vendor/ahegyes/wordpress-configs/php/quality-assurance/phpcs.dist.xml"/>
+	<rule ref="./vendor/tiparna/configs/php/quality-assurance/phpcs.dist.xml"/>
 	<rule ref="./phpcs.floors.xml"/>
 </ruleset>
 ```

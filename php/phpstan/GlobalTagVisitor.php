@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\Config\PHPStan;
+namespace Tiparna\Config\PHPStan;
 
 use PhpParser\Comment\Doc;
 use PhpParser\Node;

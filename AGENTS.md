@@ -1,11 +1,11 @@
-# wordpress-configs
+# configs
 
-Shared PHPCS, PHPStan and php-scoper configurations, Node tool baselines and reusable GitHub Actions workflows for WordPress projects. It is a standalone library: generic knobs anyone can use, no knowledge of a particular framework or plugin, and no knob without a feasible consumer need. Composer `ahegyes/wordpress-configs`, npm `@ahegyes/wordpress-configs`, PHP namespace `DeepWebSolutions\Config\`, MIT. Releases are versioned on the contract README.md's "Contract and versioning" states.
+Shared PHPCS, PHPStan and php-scoper configurations, Node tool baselines and reusable GitHub Actions workflows for WordPress projects. It is a standalone library: generic knobs anyone can use, no knowledge of a particular framework or plugin, and no knob without a feasible consumer need. Composer `tiparna/configs`, npm `@tiparna/configs`, PHP namespace `Tiparna\Config\`, MIT. Releases are versioned on the contract README.md's "Contract and versioning" states.
 
 ## Layout
 
 ```
-wordpress-configs/
+configs/
 ├── php/
 │   ├── quality-assurance/      # the shared PHPCS profiles and base, the PHPStan profile and base, opt-in path discovery
 │   ├── php-scoper/             # scoper-base.inc.php and per-library recipes/<vendor>/<package>.inc.php

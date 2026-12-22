@@ -8,6 +8,6 @@ parameters:
 
 services:
 	-
-		class: DeepWebSolutions\Config\PHPStan\GlobalTagVisitor
+		class: Tiparna\Config\PHPStan\GlobalTagVisitor
 		tags:
 			- phpstan.parser.richParserNodeVisitor

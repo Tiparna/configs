@@ -7,7 +7,7 @@ A caller references a workflow by the full commit SHA of a release, with its tag
 ```yaml
 jobs:
   phpunit:
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@<sha> # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@<sha> # v2.0.0
 ```
 
 A reusable workflow cannot elevate above the caller's token, so a caller grants every permission the called jobs declare, or the call fails at startup. Each section names those permissions.
@@ -28,7 +28,7 @@ jobs:
   block-json:
     permissions:
       contents: read
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-block-json-check.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-block-json-check.yml@<sha>
 ```
 
 ## CodeQL — [`reusable-codeql.yml`](../.github/workflows/reusable-codeql.yml)
@@ -44,7 +44,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-codeql.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-codeql.yml@<sha>
     with:
       languages: '["actions", "javascript-typescript"]'
 ```
@@ -60,7 +60,7 @@ jobs:
   lint-php:
     permissions:
       contents: read
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-php-lint.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-php-lint.yml@<sha>
     with:
       scripts: '["lint:php:phpcs", "lint:php:phpcs:tests", "lint:php:phpstan"]'
 ```
@@ -78,7 +78,7 @@ jobs:
   php-syntax:
     permissions:
       contents: read
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-php-syntax-check.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-php-syntax-check.yml@<sha>
     with:
       php-versions: '["8.5", "8.6"]'
 ```
@@ -98,7 +98,7 @@ jobs:
   phpunit:
     permissions:
       contents: read
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@<sha>
     with:
       wp-env-config-file: .wp-env.tests.json
 ```
@@ -116,7 +116,7 @@ jobs:
   e2e:
     permissions:
       contents: read
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-playwright-e2e.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-playwright-e2e.yml@<sha>
     with:
       artifact-slug: your-plugin-slug
 ```
@@ -133,7 +133,7 @@ The called job needs no permissions.
 jobs:
   plugin-check:
     needs: build
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-plugin-check.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-plugin-check.yml@<sha>
     with:
       artifact: your-plugin-build
       plugin-slug: your-plugin-slug
@@ -158,7 +158,7 @@ The `release` and `wp-org` jobs install no Composer or npm dependencies, run no 
 The `build` job fails when:
 
 - the tag is not `v<major>.<minor>.<patch>`, or a prerelease that adds `-dev`, `-alpha`, `-beta` or `-rc` and an optional `.<number>`, such as `v1.3.0-beta.1` (no leading zeros), or `publish` is on without a tag;
-- the plugin does not require `ahegyes/wordpress-configs` under `require-dev`, so its development install holds no `php/release/composer.lock` to install WP-CLI from;
+- the plugin does not require `tiparna/configs` under `require-dev`, so its development install holds no `php/release/composer.lock` to install WP-CLI from;
 - a project file breaks a requirement [the scripts contract](scripts-contract.md#release) lists;
 - `publish` is on and the version's `CHANGELOG.md` heading holds the word `unreleased` in any case, such as changelogger's `## 2.0.0 - unreleased`, while a dry run passes on it;
 - `vendor-prefixed/` carries strings in the plugin's text domain but the regenerated POT has none of them;
@@ -197,7 +197,7 @@ jobs:
       attestations: write
       contents: write
       id-token: write
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-release.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-release.yml@<sha>
     with:
       plugin-slug: your-plugin-slug
       # A dispatch on a branch rehearses the release without publishing it.
@@ -215,7 +215,7 @@ jobs:
   lint-scripts-styles:
     permissions:
       contents: read
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-scripts-styles-lint.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-scripts-styles-lint.yml@<sha>
     with:
       scripts: '["lint:scripts", "lint:styles"]'
 ```
@@ -233,7 +233,7 @@ jobs:
   supply-chain:
     permissions:
       contents: read
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-supply-chain-audit.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-supply-chain-audit.yml@<sha>
 ```
 
 ## Workflow checks — [`reusable-workflow-checks.yml`](../.github/workflows/reusable-workflow-checks.yml)
@@ -249,5 +249,5 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-workflow-checks.yml@<sha>
+    uses: tiparna/configs/.github/workflows/reusable-workflow-checks.yml@<sha>
 ```
