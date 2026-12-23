@@ -4,7 +4,7 @@ Shared tooling that lets WordPress projects be checked, scoped and released the 
 
 ## Requirements
 
-- PHP at the floor `composer.json`'s `require.php` names, and Composer 2.
+- PHP at the floor `composer.json`'s `require.php` names, and Composer 2.4 or newer.
 - For the Node baselines only, the Node and npm versions `package.json`'s `engines` names, and the tools its `peerDependencies` list.
 
 The shared PHPCS profiles check code against the PHP and WordPress floors that `php/quality-assurance/phpcs.base.dist.xml` sets in `testVersion` and `minimum_wp_version`, and the PHPStan profile against the WordPress floor that `php/quality-assurance/phpstan.dist.neon` sets in `WPCompat.requiresAtLeast`; a project with lower floors lowers them as [the scripts contract](docs/scripts-contract.md#lowering-the-floors) shows for PHPCS and [its PHPStan section](docs/scripts-contract.md#phpstan) for PHPStan.
@@ -87,7 +87,7 @@ Create a `phpcs.dist.xml` that extends the production profile and names the proj
 </ruleset>
 ```
 
-Create a `phpcs.tests.dist.xml` beside it that extends the tests profile, `php/quality-assurance/phpcs.tests.dist.xml`, the same way. [The scripts contract](docs/scripts-contract.md#phpcs) gives the two lint scripts and the two ways to lower the PHP and WordPress floors the profiles set.
+Create a `phpcs.tests.dist.xml` beside it that extends the tests profile, `php/quality-assurance/phpcs.tests.dist.xml`, the same way. [The scripts contract](docs/scripts-contract.md#phpcs) gives the two lint scripts.
 
 ## PHPStan
 
@@ -169,7 +169,7 @@ return ( require __DIR__ . '/vendor/tiparna/configs/php/php-scoper/scoper-base.i
 
 `postAutoloadDump` scopes only in development mode, so a production install keeps the scoped output it ships; `composer dump-autoload` scopes again by hand.
 
-[The scoping contract](docs/scoping.md) gives the packages a run scopes, what it prefixes, leaves global and rejects, and how a project declares host stubs, text domains, its own php-scoper settings, and the per-package recipes the run applies.
+[The scoping contract](docs/scoping.md) says exactly what a run does and what a project can declare.
 
 ## Node baselines
 
@@ -230,13 +230,13 @@ module.exports = defineConfig( { ...baseConfig, use: { ...baseConfig.use } } );
 | --- | --- |
 | `reusable-block-json-check.yml` | Validates every `block.json` against the WordPress schema |
 | `reusable-codeql.yml` | CodeQL analysis per language |
-| `reusable-php-lint.yml` | `composer validate --strict` and the named Composer scripts, each a parallel job |
+| `reusable-php-lint.yml` | `composer validate --strict` and the named Composer scripts |
 | `reusable-php-syntax-check.yml` | `php -l` across PHP versions over chosen paths |
 | `reusable-phpunit.yml` | A Composer test script, optionally inside the project's wp-env |
 | `reusable-playwright-e2e.yml` | The Playwright suite against the project's wp-env |
 | `reusable-plugin-check.yml` | WordPress Plugin Check against a built plugin directory |
 | `reusable-release.yml` | Builds, tests and publishes a plugin release on GitHub, with an opt-in wp.org deploy |
-| `reusable-scripts-styles-lint.yml` | The named npm scripts, each a parallel job |
+| `reusable-scripts-styles-lint.yml` | The named npm scripts |
 | `reusable-supply-chain-audit.yml` | `composer audit` and `npm audit` of the committed lockfiles |
 | `reusable-workflow-checks.yml` | actionlint and zizmor over the workflows |
 
@@ -246,7 +246,7 @@ module.exports = defineConfig( { ...baseConfig, use: { ...baseConfig.use } } );
 
 `.distignore` is the baseline of `wp dist-archive` exclusions: copy it to the project root and extend it with project-specific source paths.
 
-`.editorconfig` is WordPress core's with three changes: a tab is four columns wide, as PHPCS and Prettier measure it, every YAML extension indents with two spaces, and `*.txt` files keep LF line endings. Every other file, JSON and NEON included, indents with tabs, and Markdown keeps its trailing whitespace.
+`.editorconfig` is WordPress core's with three changes: a tab is four columns wide, as PHPCS and Prettier measure it, every YAML extension indents with two spaces, and `*.txt` files keep LF line endings.
 
 ## Contract and versioning
 
@@ -264,4 +264,4 @@ A new rule or floor can therefore fail a project's lint on the pull request that
 
 ## Development
 
-[CONTRIBUTING.md](CONTRIBUTING.md) gives the setup and the checks to run before a pull request, and [the tests guide](tests/README.md) describes the test tiers, the opt-in mutation run and the fixtures.
+[CONTRIBUTING.md](CONTRIBUTING.md) gives the setup and the checks to run before a pull request, and [the tests guide](tests/README.md) describes the test tiers and the opt-in mutation run.

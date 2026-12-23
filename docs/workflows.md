@@ -19,7 +19,7 @@ A reusable workflow cannot elevate above the caller's token, so a caller grants 
 
 ## block.json schema check — [`reusable-block-json-check.yml`](../.github/workflows/reusable-block-json-check.yml)
 
-Finds every `block.json` under the project path, skipping the `node_modules/` and `vendor/` directories at its top level, and validates each against the trunk schema from `schemas.wp.org`. It succeeds with a message when it finds none. The validator is the ajv-cli that `node/block-json/package-lock.json` locks, checked out from this workflow's own commit of configs, whose `overrides` keep its `fast-json-patch` at the release that fixes its prototype-pollution advisory.
+Finds every `block.json` under the project path, skipping the `node_modules/` and `vendor/` directories at its top level, and validates each against the trunk schema from `schemas.wp.org`. It succeeds with a message when it finds none. The validator is the ajv-cli that `node/block-json/package-lock.json` locks, checked out from this workflow's own commit of configs.
 
 The caller grants `contents: read`.
 
@@ -87,7 +87,7 @@ jobs:
 
 Installs Composer dependencies, optionally starts the project's wp-env, runs a Composer test script, and stops the environment under `always()`.
 
-- Without `wp-env-php-version`, a wp-env config that pins `phpVersion`, at the top level or for one environment, or whose `.override.json` pins it, keeps its PHP: the site can run on a PHP the tooling cannot, such as a plugin's minimum PHP below PHPUnit's, while Composer and the suite run on `php-version`. Without a pin, `php-version` is exported as `WP_ENV_PHP_VERSION` and sets the site's PHP too.
+- A pinned `phpVersion` lets the site run on a PHP the tooling cannot, such as a plugin's minimum PHP below PHPUnit's, while Composer and the suite run on `php-version`.
 - A job on a newer PHP passes both inputs, `php-version` for Composer and any suite outside wp-env and `wp-env-php-version` for the site.
 - `WP_ENV_CORE` is set for the whole job, and `WP_ENV_PHP_VERSION`, when exported, for every step after the environment's start, so a Composer script that starts wp-env again gets the same WordPress and PHP. The config file and Xdebug mode do not carry over, so such a script passes its own `--config` and `--xdebug`.
 
@@ -107,7 +107,7 @@ jobs:
 
 Installs Composer and npm dependencies, builds assets, installs Chromium, starts the project's wp-env, runs the Playwright script, and uploads a failure report.
 
-A wp-env config that pins `phpVersion`, or whose `.override.json` pins it, keeps its PHP, as in the PHPUnit workflow. The project declares `@playwright/test`, or the job fails naming it.
+The project declares `@playwright/test`, or the job fails naming it.
 
 The caller grants `contents: read`.
 
@@ -170,13 +170,13 @@ A prerelease tag publishes a GitHub prerelease, which GitHub's latest release sk
 
 The artifact test remaps exactly the `wp-content/plugins/<plugin-slug>` key of the config's `mappings` at the built zip and pins the latest stable WordPress core, at the root and in the development and tests environments, through the config's override file, merged into any override the project keeps, so co-mounted plugins, the port and lifecycle scripts survive. It requests the site at the URL wp-env reports, which takes wp-env 11 or newer.
 
-`plugin-check` runs the GitHub profile, which skips `plugin_updater` and `plugin_readme` as `reusable-plugin-check.yml` does, unless `wp-org` is on, and `exclude-checks` skips further checks as that workflow's input does; a malformed list fails the build before anything installs.
+A malformed `exclude-checks` list fails the build before anything installs.
 
 The `wp-org` job reads `SVN_USERNAME` and `SVN_PASSWORD` in the calling repository's `wp-org-release` environment, and a called workflow sees only the secrets its caller passes, so a caller with `wp-org: true` passes both by name under the job's `secrets:`, as `SVN_USERNAME: ${{ secrets.SVN_USERNAME }}`. Create that environment, store the two secrets there and only there, and protect it: limit its deployments to `v*` tags and require a reviewer, because a workflow on any ref that names an unprotected environment reads its secrets, and the workflow cannot check the rules. A preflight step fails the deploy with instructions when the secrets are missing.
 
-A private or internal repository's release carries no attestation, because GitHub offers attestations there only on Enterprise Cloud. `gh attestation verify <zip> --repo <owner>/<repository>` checks a public release's zip against its attestation.
+A private or internal repository's release carries no attestation, because GitHub offers attestations there only on Enterprise Cloud. `gh attestation verify <zip> --repo <owner>/<repository> --signer-workflow tiparna/configs/.github/workflows/reusable-release.yml` checks a public release's zip against its attestation, whose signer is this workflow rather than the plugin's repository.
 
-The caller grants `actions: read`, `attestations: write`, `contents: write` and `id-token: write`. [The scripts contract](scripts-contract.md#release) lists the files and scripts the workflow expects.
+The caller grants `actions: read`, `attestations: write`, `contents: write` and `id-token: write`. The scripts contract lists [the files](scripts-contract.md#release) and [the scripts](scripts-contract.md#fixed-names) the workflow expects.
 
 ```yaml
 name: Release
@@ -207,7 +207,7 @@ jobs:
 
 Runs each named npm script as a parallel matrix job, after `npm ci` on the Node version `package.json` declares.
 
-The caller grants `contents: read`.
+The caller grants `contents: read`. [The scripts contract](scripts-contract.md#conventional-script-lists) lists the conventional script names.
 
 ```yaml
 jobs:
@@ -216,7 +216,7 @@ jobs:
       contents: read
     uses: tiparna/configs/.github/workflows/reusable-scripts-styles-lint.yml@<sha>
     with:
-      scripts: '["lint:scripts", "lint:styles"]'
+      scripts: '["lint:scripts", "lint:styles", "lint:types"]'
 ```
 
 ## Supply-chain audit — [`reusable-supply-chain-audit.yml`](../.github/workflows/reusable-supply-chain-audit.yml)

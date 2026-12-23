@@ -20,7 +20,7 @@ configs/
 │   ├── Unit/                   # PHPUnit tests, and node-config.mjs for the Node baselines, that run the real tools
 │   ├── Support/                # traits the unit tests share
 │   └── Fixtures/               # projects and captured tool output the tests use
-├── phpcs.dist.xml              # self-lint: the production profile minus WordPress-runtime sniffs
+├── phpcs.dist.xml              # self-lint for everything outside tests/
 ├── phpcs.tests.dist.xml        # self-lint for tests/
 ├── phpstan.dist.neon           # self-lint: the shared profile over php/
 └── .github/workflows/          # the reusable-*.yml workflows and this repository's own CI
@@ -37,7 +37,7 @@ Run the checks [CONTRIBUTING.md](CONTRIBUTING.md#before-opening-a-pull-request) 
 3. **Composer installs.** Scripts, CI and the reusable workflows install with `--ignore-platform-req=php+`: only the PHP upper bound is ignored, so extension requirements and floors stay checked.
 4. **Inputs.** Reusable-workflow inputs follow [CONTRIBUTING.md's rules](CONTRIBUTING.md#reusable-workflows-are-public-api).
 5. **Self-CI.** This repository's CI calls the reusable workflows through `./`.
-6. **Docs.** Code is the only home of a fact it states: documents give purpose, reasons, contracts, setup outside the repository and limitations, and never restate input lists, defaults, file or class lists, per-test summaries or error messages. Each fact lives in one document: the README is an index, `docs/workflows.md` says what each workflow runs, `docs/scripts-contract.md` holds the script and file contracts, `docs/scoping.md` the scoping contract, and `tests/README.md` the test tiers. A behavior change updates them in the same change.
+6. **Docs.** Code is the only home of a fact it states: documents give purpose, reasons, contracts, setup outside the repository and limitations, and never restate input lists, defaults, file or class lists, per-test summaries or error messages. Each fact lives in one document: the README says what the library is, how to install it and how to set up each tool, and holds the versioning contract, `docs/workflows.md` says what each workflow runs, `docs/scripts-contract.md` holds the script and file contracts, `docs/scoping.md` the scoping contract, and `tests/README.md` the test tiers. A behavior change updates them in the same change.
 7. **Floors.** The README names each floor by the file and key that hold it, never by its number, so a floor change edits only those files.
 
 ## Tests
