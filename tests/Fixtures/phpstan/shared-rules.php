@@ -16,6 +16,5 @@ final class FormalGreeting extends Greeting {
 
 function echo_back( string $text ): string {
 	$identity = static fn ( $value ) => $value;
-
 	return $identity( $text );
 }

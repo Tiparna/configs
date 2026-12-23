@@ -1,5 +1,5 @@
 /**
- * Spread this base into the consumer root config; `extends` drops `ignoreFiles`.
+ * Spread this base into the consumer's root config, since extends drops ignoreFiles.
  */
 
 module.exports = {

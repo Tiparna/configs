@@ -23,7 +23,7 @@ A project that leaves out `lint:php:phpcs:tests` lints its production code but n
 
 ## Conventional names
 
-No workflow or shared config reads these names. A repository that has the job uses the name, so a script does the same job in every repository, and one without the job leaves the script out.
+No workflow or shared config requires these names. A repository that has the job uses the name, so a script does the same job in every repository, and one without the job leaves the script out.
 
 | Script | Ecosystem | Job |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ No workflow or shared config reads these names. A repository that has the job us
 | `wp-env:start`, `wp-env:stop`, `wp-env:update`, `wp-env:destroy` | npm | Manage the development environment; each further environment takes `wp-env:<name>:<verb>`, such as `wp-env:tests:start`. |
 | `format:php`, `format:php:tests` | composer | Fix PHP with `phpcbf` against the project's two rulesets. |
 | `lint:php` | composer | Runs `lint:php:phpcs`, `lint:php:phpcs:tests` and `lint:php:phpstan`. |
+| `test` | composer | Runs the Unit suite, and the Integration suite where there is one. |
 | `test:unit`, `test:integration` | composer | Run one PHPUnit suite each. |
 | `quality-check` | composer | Validates the manifest, and the changelog fragments where they exist, then runs the PHP lint and the tests: the check before a pull request. |
 | `format:all`, `lint:all`, `test:all`, `quality-check:all` | npm | Run the Composer and npm sides of the job together, Composer first. |
@@ -114,7 +115,7 @@ A project with a lower minimum WordPress version sets `WPCompat.requiresAtLeast`
 | --- | --- |
 | The main plugin file | The one PHP file at the project root with a `Plugin Name` header in its first 8 KB, as WordPress finds it. Its `Version` header equals the tag, its `Text Domain` equals `plugin-slug`, and its `Requires PHP`, `Requires at least`, `WC requires at least` and `Requires Plugins` cover what the shipped packages need. |
 | `readme.txt` | Required with `wp-org: true`. When present, its `Stable tag` equals the release version, or, for a prerelease, the last stable release. |
-| `CHANGELOG.md` | Optional. When present, it has a section headed by the version, such as `## 1.2.3 - 2026-10-06` or `## [1.2.3] - 2026-10-06`, which becomes the release notes; a missing or blank section fails the build, dry runs included. |
+| `CHANGELOG.md` | Optional. When present, it has a section headed by the version, such as `## 1.2.3 - 2026-10-06` or `## [1.2.3] - 2026-10-06`, that is not blank. |
 | `.distignore` | Required; `wp dist-archive` builds the zip from it. |
 | `package.json` and `package-lock.json` | As the `project-path` input describes. |
 | `.wp-env.json`, or the file `wp-env-config-file` names | As that input describes. |

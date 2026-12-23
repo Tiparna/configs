@@ -1,5 +1,5 @@
 /**
- * Spread nested keys (`use`, `webServer`, `projects`) individually when overriding the returned config.
+ * Spread nested keys (use, webServer, projects) individually when overriding the returned config.
  */
 
 module.exports = ( { port } ) => {
@@ -9,7 +9,6 @@ module.exports = ( { port } ) => {
 	process.env.WP_ARTIFACTS_PATH ??= 'tests/.cache/artifacts';
 
 	const wpBaseConfig = require( '@wordpress/scripts/config/playwright.config.js' );
-
 	return {
 		...wpBaseConfig,
 		testDir: 'tests/EndToEnd',

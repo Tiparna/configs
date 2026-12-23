@@ -46,7 +46,7 @@ return static function ( string $project_dir, string ...$names ): array {
 			$domains[ $dir ] = is_string( $domain ) && '' !== $domain ? $domain : throw new RuntimeException( "'$dir/composer.json' declares an empty extra.scoping-text-domain." );
 		}
 
-		$autoload = isset( $package['autoload'] ) && is_array( $package['autoload'] ) ? $package['autoload'] : array();
+		$autoload = (array) ( $package['autoload'] ?? array() );
 		foreach ( array( 'psr-4', 'psr-0' ) as $standard ) {
 			foreach ( array_keys( (array) ( $autoload[ $standard ] ?? array() ) ) as $namespace ) {
 				if ( str_contains( (string) $namespace, '\\' ) ) {

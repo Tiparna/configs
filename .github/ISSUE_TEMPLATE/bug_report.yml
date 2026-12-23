@@ -7,13 +7,12 @@ body:
     attributes:
       label: Affected area
       options:
-        - Composer scripts (GlobalSymbols, ScopePhpDependencies)
-        - php-scoper base config (scoper-base)
-        - PHPCS ruleset (phpcs.dist.xml)
-        - PHPStan config (phpstan.dist.neon)
+        - Dependency scoping
+        - PHPCS rulesets
+        - PHPStan config
         - Reusable GitHub Actions workflow
-        - Node config (eslint / stylelint / playwright / tsconfig)
-        - Other / unsure
+        - Node config (eslint, stylelint, playwright, tsconfig)
+        - Other or unsure
     validations:
       required: true
 
@@ -29,13 +28,13 @@ body:
     id: php-version
     attributes:
       label: PHP version (if relevant)
-      placeholder: '8.5.0'
+      placeholder: 'x.y.z'
 
   - type: input
     id: composer-version
     attributes:
       label: Composer version (if relevant)
-      placeholder: '2.7.x'
+      placeholder: 'x.y.z'
 
   - type: textarea
     id: reproduction
@@ -65,5 +64,5 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Relevant logs / stack traces / workflow run URL
+      label: Relevant logs, stack traces or a CI run URL
       render: text

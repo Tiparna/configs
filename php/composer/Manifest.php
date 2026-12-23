@@ -30,6 +30,7 @@ final class Manifest {
 	 * @return  array<array-key, mixed>
 	 */
 	public static function read( string $file ): array {
+		// A scope run loads the older symfony/filesystem Composer bundles, which has no readFile().
 		$contents = \is_file( $file ) ? \file_get_contents( $file ) : false;
 		if ( false === $contents ) {
 			throw new \RuntimeException( "Could not read '$file'." );
@@ -47,7 +48,7 @@ final class Manifest {
 	 * @return  array<array-key, mixed>
 	 */
 	public static function extra( array $manifest ): array {
-		return isset( $manifest['extra'] ) && \is_array( $manifest['extra'] ) ? $manifest['extra'] : array();
+		return (array) ( $manifest['extra'] ?? array() );
 	}
 
 	/**

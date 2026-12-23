@@ -7,14 +7,13 @@ body:
     attributes:
       label: Target area
       options:
-        - Composer scripts (GlobalSymbols, ScopePhpDependencies)
-        - php-scoper base config (scoper-base)
-        - PHPCS ruleset
+        - Dependency scoping
+        - PHPCS rulesets
         - PHPStan config
         - New reusable GitHub Actions workflow
         - Existing reusable workflow (new input/option)
-        - Node config (eslint / stylelint / playwright / tsconfig)
-        - New area / unsure
+        - Node config (eslint, stylelint, playwright, tsconfig)
+        - New area or unsure
     validations:
       required: true
 

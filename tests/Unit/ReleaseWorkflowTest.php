@@ -11,7 +11,6 @@ final class ReleaseWorkflowTest extends TestCase {
 
 	public static function provide_main_plugin_files(): array {
 		$header = self::plugin_header( array() );
-
 		return array(
 			'named-after-the-slug'      => array(
 				array(
@@ -148,7 +147,6 @@ final class ReleaseWorkflowTest extends TestCase {
 				'requires-plugins' => array( 'woocommerce' ),
 			),
 		);
-
 		return array(
 			'woocommerce-header-covers-a-package'       => array(
 				array(
@@ -230,11 +228,18 @@ final class ReleaseWorkflowTest extends TestCase {
 			'constraint-forms-composer-reads'           => array(
 				array( 'Requires PHP' => '7.4' ),
 				array(
-					'acme/range'   => array( 'require' => array( 'php' => '7.4 - 8.3' ) ),
-					'acme/preview' => array( 'require' => array( 'php' => '>=7.2.0-dev' ) ),
+					'acme/range'     => array( 'require' => array( 'php' => '7.4 - 8.3' ) ),
+					'acme/preview'   => array( 'require' => array( 'php' => '>=7.2.0-dev' ) ),
+					'acme/candidate' => array( 'require' => array( 'php' => '>=7.3.0RC1' ) ),
 				),
 				0,
 				'',
+			),
+			'constraint-composer-cannot-read'           => array(
+				array( 'Requires PHP' => '8.5' ),
+				array( 'acme/broken' => array( 'require' => array( 'php' => 'eight' ) ) ),
+				1,
+				"Cannot read the PHP constraint 'eight' of acme/broken.",
 			),
 			'php-header-below-a-vendor-package'         => array(
 				array( 'Requires PHP' => '7.1' ),
@@ -273,6 +278,8 @@ final class ReleaseWorkflowTest extends TestCase {
 
 		$this->write_project( $files );
 
+		$this->write_release_tools();
+
 		$result = $this->run_build_step( 'Verify the headers cover the shipped packages', array() );
 
 		self::assertSame( $expected_status, $result['status'], $result['output'] );
@@ -307,6 +314,8 @@ final class ReleaseWorkflowTest extends TestCase {
 			)
 		);
 
+		$this->write_release_tools();
+
 		$result = $this->run_build_step( 'Verify the headers cover the shipped packages', array() );
 
 		self::assertSame( 1, $result['status'], $result['output'] );
@@ -333,6 +342,8 @@ final class ReleaseWorkflowTest extends TestCase {
 				),
 			)
 		);
+
+		$this->write_release_tools();
 
 		$result = $this->run_build_step( 'Verify the headers cover the shipped packages', array() );
 
@@ -383,7 +394,6 @@ final class ReleaseWorkflowTest extends TestCase {
 		$autoloader = 'vendor-prefixed/scoper-autoload.php';
 		$client     = 'vendor-prefixed/acme/library/src/Client.php';
 		$server     = 'vendor-prefixed/acme/library/src/Server.php';
-
 		return array(
 			'every-scoped-file-shipped' => array( array( 'acme-plugin.php', $autoloader, $client, $server ), true, 0, '' ),
 			'autoloader-missing'        => array( array( 'acme-plugin.php', $client, $server ), true, 1, 'scoper-autoload.php' ),
@@ -420,7 +430,6 @@ final class ReleaseWorkflowTest extends TestCase {
 	public static function provide_provenance_runs(): array {
 		$required = '[".github/workflows/tests.yml", ".github/workflows/quality.yml"]';
 		$tests    = self::workflow_run( '.github/workflows/tests.yml' );
-
 		return array(
 			'every-required-workflow-passed' => array( $required, array( $tests, self::workflow_run( '.github/workflows/quality.yml' ) ), 0, '' ),
 			'one-required-workflow-missing'  => array( $required, array( $tests ), 1, '.github/workflows/quality.yml' ),
@@ -435,7 +444,23 @@ final class ReleaseWorkflowTest extends TestCase {
 	#[DataProvider( 'provide_provenance_runs' )]
 	public function test_a_release_needs_a_successful_push_run_of_every_required_workflow( string $required, ?array $runs, int $expected_status, string $named ): void {
 		// Like the runs API, the stub answers only the runs of the head_sha it is asked for, and it filters them through the step's own --jq.
-		$this->write_executable( 'bin/gh', "#!/usr/bin/env bash\nprintf '%s\\n' \"\$@\" > \"\$HOME/gh-arguments\"\nif [ ! -f \"\$HOME/runs.json\" ]; then exit 1; fi\nwhile [ \$# -gt 0 ]; do\n\tcase \"\$1\" in\n\t\t--raw-field) case \"\$2\" in head_sha=*) sha=\"\${2#head_sha=}\" ;; esac; shift 2 ;;\n\t\t--jq) filter=\"\$2\"; shift 2 ;;\n\t\t*) shift ;;\n\tesac\ndone\njq --arg sha \"\$sha\" '.workflow_runs |= map( select( .head_sha == \$sha ) )' \"\$HOME/runs.json\" | jq -r \"\$filter\"\n" );
+		$script = <<<'BASH'
+			#!/usr/bin/env bash
+			printf '%s\n' "$@" > "$HOME/gh-arguments"
+			if [ ! -f "$HOME/runs.json" ]; then exit 1; fi
+			while [ $# -gt 0 ]; do
+				case "$1" in
+					--raw-field)
+						case "$2" in head_sha=*) sha="${2#head_sha=}" ;; esac
+						shift 2
+						;;
+					--jq) filter="$2"; shift 2 ;;
+					*) shift ;;
+				esac
+			done
+			jq --arg sha "$sha" '.workflow_runs |= map( select( .head_sha == $sha ) )' "$HOME/runs.json" | jq -r "$filter"
+			BASH;
+		$this->write_executable( 'bin/gh', $script );
 		if ( ! \is_null( $runs ) ) {
 			\file_put_contents( $this->work_dir . '/runs.json', (string) \json_encode( array( 'workflow_runs' => $runs ) ) );
 		}
@@ -718,39 +743,31 @@ final class ReleaseWorkflowTest extends TestCase {
 		self::assertSame( $expected_status, $result['status'], $result['output'] );
 	}
 
-	public function test_the_release_tools_install_from_the_lock_in_the_plugin_s_configs(): void {
-		$this->write_project(
-			array(
-				'vendor/tiparna/configs/php/release/composer.json' => '{"require": {"wp-cli/wp-cli": "^3.0"}}',
-				'vendor/tiparna/configs/php/release/composer.lock' => '{"packages": []}',
-			)
-		);
-		$this->write_fake_composer();
+	public function test_the_release_tools_install_from_their_lock_outside_the_workspace(): void {
+		$this->write_project( array( '.release-tools/php/release/composer.lock' => '{"packages": []}' ) );
+		$this->write_executable( 'bin/composer', "#!/usr/bin/env bash\necho \"\$*\" >> \"\$HOME/composer-calls\"\n" );
 		\mkdir( $this->work_dir . '/runner-temp' );
 
-		$result = $this->run_build_step( 'Install the release tools', $this->release_tools_env() );
+		$result = $this->run_build_step( 'Install the release tools', array() );
 
 		self::assertSame( 0, $result['status'], $result['output'] );
-		$tools = $this->work_dir . '/runner-temp/release-tools';
-		self::assertSame( array( "composer install --working-dir=$tools --no-interaction --no-progress --prefer-dist --ignore-platform-req=php+" ), \file( $this->work_dir . '/calls', \FILE_IGNORE_NEW_LINES ) );
-		self::assertFileEquals( $this->work_dir . '/project/vendor/tiparna/configs/php/release/composer.lock', "$tools/composer.lock" );
-		self::assertSame( "$tools/vendor/bin\n", \file_get_contents( $this->work_dir . '/github-path' ) );
+		$tools = $this->work_dir . '/runner-temp/release-tools/php/release';
+		self::assertSame( "install --working-dir=$tools --no-interaction --no-progress --prefer-dist --ignore-platform-req=php+\n", \file_get_contents( $this->work_dir . '/composer-calls' ) );
+		self::assertFileExists( "$tools/composer.lock" );
+		self::assertDirectoryDoesNotExist( $this->work_dir . '/project/.release-tools' );
+		self::assertSame( array( "$tools/vendor/bin" ), $result['path'] );
 	}
 
-	public function test_a_plugin_that_does_not_require_configs_gets_no_release_tools(): void {
-		$this->write_fake_composer();
+	public function test_both_digests_are_recorded_before_plugin_check_runs(): void {
+		$order = array( 'Record the archive digest', 'Prepare the wp.org assets artifact', 'Run Plugin Check' );
 
-		$result = $this->run_build_step( 'Install the release tools', $this->release_tools_env() );
-
-		self::assertSame( 1, $result['status'], $result['output'] );
-		self::assertMatchesRegularExpression( '/^::error::.*tiparna\/configs.*require-dev/m', $result['output'] );
-		self::assertFileDoesNotExist( $this->work_dir . '/calls' );
+		self::assertSame( $order, self::step_order( self::job( 'reusable-release.yml', 'build' ), $order ) );
 	}
 
 	public static function provide_wp_env_config_files(): array {
 		return array(
 			'default-config' => array( '', 'start' ),
-			'named-config'   => array( '.wp-env.tests.json', '--config .wp-env.tests.json start' ),
+			'named-config'   => array( '.wp-env.tests.json', 'start --config .wp-env.tests.json' ),
 		);
 	}
 
@@ -770,7 +787,6 @@ final class ReleaseWorkflowTest extends TestCase {
 			'core'     => null,
 			'mappings' => $built,
 		);
-
 		return array(
 			'standard-config'               => array(
 				'',
@@ -827,29 +843,25 @@ final class ReleaseWorkflowTest extends TestCase {
 		self::assertJsonStringEqualsJsonString( (string) \json_encode( $expected ), (string) \file_get_contents( $this->work_dir . '/project/' . \substr( $config, 0, -5 ) . '.override.json' ) );
 	}
 
-	public static function provide_wp_env_ports(): array {
-		return array(
-			'development-port'          => array( '{ "port": 8811, "env": { "development": { "port": 8822 } } }', null, '8822' ),
-			'root-port'                 => array( '{ "port": 8811 }', null, '8811' ),
-			'no-port'                   => array( '{}', null, '8888' ),
-			'override-development-port' => array( '{ "port": 8811 }', '{ "env": { "development": { "port": 8833 } } }', '8833' ),
-			'override-root-port'        => array( '{ "port": 8811 }', '{ "port": 8844 }', '8844' ),
-		);
+	public function test_the_site_is_requested_at_the_url_wp_env_reports(): void {
+		$this->write_executable( 'project/node_modules/.bin/wp-env', "#!/usr/bin/env bash\necho \"\$*\" > wp-env-arguments\necho '{\"status\": \"running\", \"urls\": {\"development\": \"http://localhost:8822\"}}'\n" );
+		$this->stub_curl( '', '' );
+
+		$result = $this->run_step( 'reusable-release.yml', 'test', 'Assert the site serves', array( 'WP_ENV_CONFIG_FILE' => '.wp-env.tests.json' ) );
+
+		self::assertSame( 0, $result['status'], $result['output'] );
+		self::assertSame( "status --json --config .wp-env.tests.json\n", \file_get_contents( $this->work_dir . '/project/wp-env-arguments' ) );
+		self::assertStringEndsWith( ' http://localhost:8822', $this->curl_calls()[0] ?? '' );
 	}
 
-	#[DataProvider( 'provide_wp_env_ports' )]
-	public function test_the_site_is_requested_on_the_effective_development_port( string $config, ?string $override, string $port ): void {
-		$this->write_project( array( '.wp-env.json' => $config ) );
-		if ( ! \is_null( $override ) ) {
-			$this->write_project( array( '.wp-env.override.json' => $override ) );
-		}
-
-		$this->write_executable( 'bin/curl', "#!/usr/bin/env bash\nprintf '%s\\n' \"\$@\" > \"\$HOME/curl-arguments\"\n" );
+	public function test_a_site_that_does_not_run_fails_the_release(): void {
+		$this->write_executable( 'project/node_modules/.bin/wp-env', "#!/usr/bin/env bash\necho '{\"status\": \"uninitialized\"}'\n" );
+		$this->stub_curl( '', '' );
 
 		$result = $this->run_step( 'reusable-release.yml', 'test', 'Assert the site serves', array( 'WP_ENV_CONFIG_FILE' => '' ) );
 
-		self::assertSame( 0, $result['status'], $result['output'] );
-		self::assertContains( "http://localhost:$port/", \file( $this->work_dir . '/curl-arguments', \FILE_IGNORE_NEW_LINES ) ?: array() );
+		self::assertSame( 1, $result['status'], $result['output'] );
+		self::assertStringContainsString( '::error::wp-env reports no URL', $result['output'] );
 	}
 
 	public static function provide_activations(): array {
@@ -866,9 +878,28 @@ final class ReleaseWorkflowTest extends TestCase {
 	#[DataProvider( 'provide_activations' )]
 	public function test_only_the_built_artifact_at_the_built_version_activates( array $mounted, string $requires_scoped, string $expected_version, int $expected_status, string $named ): void {
 		$this->write_project( \array_fill_keys( \array_map( static fn ( string $file ): string => "wp-content/plugins/acme-plugin/$file", $mounted ), '' ) );
-		// Like wp-env's own `run`, the stub consumes the first `--` and appends the arguments after it to the command.
-		$this->write_executable( 'project/node_modules/.bin/wp-env', "#!/usr/bin/env bash\nuntil [ \"\$1\" = run ]; do shift; done\nshift 2\ncommand=()\nfor argument in \"\$@\"; do\n\tif [ -z \"\$dashed\" ] && [ \"\$argument\" = -- ]; then dashed=1; continue; fi\n\tcommand+=( \"\$argument\" )\ndone\nexec \"\${command[@]}\"\n" );
-		$this->write_executable( 'bin/wp', "#!/usr/bin/env bash\ncase \"\$*\" in\n\t'plugin activate acme-plugin') ;;\n\t'plugin get acme-plugin --field=version') echo 1.2.3 ;;\n\t*) echo \"Error: The '\$3' plugin could not be found.\" >&2; exit 1 ;;\nesac\n" );
+		// Like wp-env's own run, the stub consumes the first -- and appends the arguments after it to the command.
+		$wp_env = <<<'BASH'
+			#!/usr/bin/env bash
+			until [ "$1" = run ]; do shift; done
+			shift 2
+			command=()
+			for argument in "$@"; do
+				if [ -z "$dashed" ] && [ "$argument" = -- ]; then dashed=1; continue; fi
+				command+=( "$argument" )
+			done
+			exec "${command[@]}"
+			BASH;
+		$this->write_executable( 'project/node_modules/.bin/wp-env', $wp_env );
+		$wp = <<<'BASH'
+			#!/usr/bin/env bash
+			case "$*" in
+				'plugin activate acme-plugin') ;;
+				'plugin get acme-plugin --field=version') echo 1.2.3 ;;
+				*) echo "Error: The '$3' plugin could not be found." >&2; exit 1 ;;
+			esac
+			BASH;
+		$this->write_executable( 'bin/wp', $wp );
 
 		$result = $this->run_step(
 			'reusable-release.yml',
@@ -910,13 +941,11 @@ final class ReleaseWorkflowTest extends TestCase {
 		);
 	}
 
-	// Answers `composer config vendor-dir` as Composer's default does, and records every other call.
-	protected function write_fake_composer(): void {
-		$this->write_executable( 'bin/composer', "#!/usr/bin/env bash\nif [ \"\$1\" = config ]; then echo vendor; exit 0; fi\necho \"composer \$*\" >> \"\$HOME/calls\"\n" );
-	}
-
-	protected function release_tools_env(): array {
-		return array( 'RUNNER_TEMP' => $this->work_dir . '/runner-temp' );
+	protected function write_release_tools(): void {
+		$tools = $this->work_dir . '/runner-temp/release-tools/php/release';
+		\mkdir( "$tools/vendor", 0777, true );
+		\copy( __DIR__ . '/../../php/release/verify-headers.php', "$tools/verify-headers.php" );
+		\file_put_contents( "$tools/vendor/autoload.php", '<?php require ' . \var_export( __DIR__ . '/../../vendor/autoload.php', true ) . ';' );
 	}
 
 	protected function run_build_step( string $name, array $env ): array {
@@ -927,6 +956,7 @@ final class ReleaseWorkflowTest extends TestCase {
 			$env + array(
 				'PLUGIN_SLUG' => 'acme-plugin',
 				'ENTRY_FILE'  => 'main.php',
+				'RUNNER_TEMP' => $this->work_dir . '/runner-temp',
 			)
 		);
 	}

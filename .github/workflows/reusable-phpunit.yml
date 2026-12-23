@@ -77,7 +77,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ inputs.php-version }}
           coverage: none
@@ -100,6 +100,25 @@ jobs:
           node-version-file: ${{ inputs.project-path }}/package.json
           cache: 'npm'
           cache-dependency-path: ${{ inputs.project-path }}/package-lock.json
+
+      # Node can bundle an older npm than the project requires, so npm installs from this workflow's own commit of configs, whose lock Dependabot keeps current.
+      - name: Check out npm
+        if: ${{ inputs.needs-wp-env }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .npm-tools
+          sparse-checkout: node/npm
+          persist-credentials: false
+
+      - name: Install npm
+        if: ${{ inputs.needs-wp-env }}
+        run: |
+          # Outside the workspace, the checkout stays out of the project's own checks.
+          mv .npm-tools "$RUNNER_TEMP/npm-tools"
+          npm ci --prefix "$RUNNER_TEMP/npm-tools/node/npm" --engine-strict --ignore-scripts --no-audit --no-fund
+          echo "$RUNNER_TEMP/npm-tools/node/npm/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Install Composer dependencies
         uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
@@ -151,13 +170,6 @@ jobs:
           WP_ENV_XDEBUG: ${{ inputs.wp-env-xdebug }}
           WP_ENV_MULTISITE: ${{ inputs.multisite }}
         run: |
-          args=()
-          if [ -n "$WP_ENV_CONFIG_FILE" ]; then
-            args+=(--config "$WP_ENV_CONFIG_FILE")
-          fi
-          if [ -n "$WP_ENV_XDEBUG" ]; then
-            args+=(--xdebug="$WP_ENV_XDEBUG")
-          fi
           if [ "$WP_ENV_MULTISITE" = "true" ]; then
             config="${WP_ENV_CONFIG_FILE:-.wp-env.json}"
             override="${config%.json}.override.json"
@@ -165,7 +177,7 @@ jobs:
             jq '.multisite = true' "$override" > "$override.tmp"
             mv "$override.tmp" "$override"
           fi
-          ./node_modules/.bin/wp-env start "${args[@]}"
+          ./node_modules/.bin/wp-env start ${WP_ENV_CONFIG_FILE:+--config "$WP_ENV_CONFIG_FILE"} ${WP_ENV_XDEBUG:+--xdebug="$WP_ENV_XDEBUG"}
 
       - name: Run the tests
         working-directory: ${{ inputs.project-path }}
@@ -181,8 +193,4 @@ jobs:
         run: |
           # Teardown runs on failure too, including a failure that happened before the binary existed.
           [ -x ./node_modules/.bin/wp-env ] || exit 0
-          args=()
-          if [ -n "$WP_ENV_CONFIG_FILE" ]; then
-            args+=(--config "$WP_ENV_CONFIG_FILE")
-          fi
-          ./node_modules/.bin/wp-env stop "${args[@]}"
+          ./node_modules/.bin/wp-env stop ${WP_ENV_CONFIG_FILE:+--config "$WP_ENV_CONFIG_FILE"}

@@ -1,0 +1,9 @@
+{
+	"name": "@tiparna/configs-npm-tools",
+	"description": "The npm that the reusable workflows install a project's packages with.",
+	"license": "MIT",
+	"private": true,
+	"dependencies": {
+		"npm": "^12.2.3"
+	}
+}

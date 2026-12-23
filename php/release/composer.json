@@ -1,16 +1,17 @@
 {
 	"name": "tiparna/configs-release-tools",
-	"description": "The WP-CLI commands that reusable-release.yml builds a plugin's translation template and archive with.",
+	"description": "The packages that reusable-release.yml checks a plugin's headers and builds its translation template and archive with.",
 	"license": "MIT",
+	"require": {
+		"composer/semver": "^3",
+		"wp-cli/dist-archive-command": "^3.2",
+		"wp-cli/i18n-command": "^3.1",
+		"wp-cli/wp-cli": "^3.0"
+	},
 	"config": {
 		"platform": {
 			"php": "7.4"
 		},
 		"sort-packages": true
-	},
-	"require": {
-		"wp-cli/dist-archive-command": "^3.2",
-		"wp-cli/i18n-command": "^3.1",
-		"wp-cli/wp-cli": "^3.0"
 	}
 }

@@ -56,8 +56,8 @@ final class ScopedSymbolCollector extends NodeVisitorAbstract {
 	 * @param   Parser $parser The parser that reads the PHP code php-scoper scopes inside nowdoc strings.
 	 */
 	public function __construct(
-		protected readonly string $prefix,
-		protected readonly Parser $parser
+		protected string $prefix,
+		protected Parser $parser
 	) {}
 
 	// endregion
@@ -146,7 +146,7 @@ final class ScopedSymbolCollector extends NodeVisitorAbstract {
 	 */
 	protected function declare( string $kind, ?string $name ): void {
 		if ( ! \is_null( $name ) ) {
-			$this->declared[ $kind ][ self::key( $kind, $name ) ] = $name;
+			$this->declared[ $kind ][ $this->key( $kind, $name ) ] = $name;
 		}
 	}
 
@@ -165,7 +165,7 @@ final class ScopedSymbolCollector extends NodeVisitorAbstract {
 			$this->references[] = array(
 				'name'     => $name,
 				'location' => $this->file . ':' . $node->getStartLine(),
-				'keys'     => \array_combine( $kinds, \array_map( static fn ( string $kind ): string => self::key( $kind, $name ), $kinds ) ),
+				'keys'     => \array_combine( $kinds, \array_map( fn ( string $kind ): string => $this->key( $kind, $name ), $kinds ) ),
 				'checked'  => $call instanceof Node\Expr\FuncCall && $call->name instanceof Node\Name && 'function_exists' === $call->name->toString(), // Only a lowercase function_exists() call gets the twin php-scoper adds.
 			);
 		}
@@ -179,7 +179,7 @@ final class ScopedSymbolCollector extends NodeVisitorAbstract {
 	 *
 	 * @return  string
 	 */
-	protected static function key( string $kind, string $name ): string {
+	protected function key( string $kind, string $name ): string {
 		$name      = \trim( $name, '\\' );
 		$separator = \strrpos( $name, '\\' );
 		if ( 'constant' !== $kind ) {

@@ -12,7 +12,7 @@ trait RunsWorkflowStepsTrait {
 
 	#[Before]
 	protected function create_work_dir(): void {
-		$this->work_dir = ( \realpath( \sys_get_temp_dir() ) ?: \sys_get_temp_dir() ) . '/wp-configs-workflow-' . \uniqid();
+		$this->work_dir = ( \realpath( \sys_get_temp_dir() ) ?: \sys_get_temp_dir() ) . '/wp-configs-workflow-' . \bin2hex( \random_bytes( 8 ) );
 		\mkdir( $this->work_dir . '/project', 0777, true );
 		\mkdir( $this->work_dir . '/bin' );
 	}
@@ -43,7 +43,20 @@ trait RunsWorkflowStepsTrait {
 	}
 
 	protected function stub_curl( string $http_code, string $body ): void {
-		$this->write_executable( 'bin/curl', "#!/usr/bin/env bash\necho \"\$*\" >> \"\$HOME/curl-calls\"\nwhile [ \$# -gt 0 ]; do\n\tcase \"\$1\" in\n\t\t-o) printf '%s' " . \escapeshellarg( $body ) . " > \"\$2\"; shift 2 ;;\n\t\t*) shift ;;\n\tesac\ndone\nprintf '%s' " . \escapeshellarg( $http_code ) . "\n" );
+		\file_put_contents( $this->work_dir . '/curl-code', $http_code );
+		\file_put_contents( $this->work_dir . '/curl-body', $body );
+		$script = <<<'BASH'
+			#!/usr/bin/env bash
+			echo "$*" >> "$HOME/curl-calls"
+			while [ $# -gt 0 ]; do
+				case "$1" in
+					-o) cp "$HOME/curl-body" "$2"; shift 2 ;;
+					*) shift ;;
+				esac
+			done
+			cat "$HOME/curl-code"
+			BASH;
+		$this->write_executable( 'bin/curl', $script );
 	}
 
 	protected function curl_calls(): array {
@@ -56,7 +69,6 @@ trait RunsWorkflowStepsTrait {
 		self::assertIsArray( $definition['jobs'] ?? null );
 		$job_definition = $definition['jobs'][ $job ] ?? null;
 		self::assertIsArray( $job_definition, "No job '$job' in $workflow." );
-
 		return $job_definition;
 	}
 
@@ -69,6 +81,11 @@ trait RunsWorkflowStepsTrait {
 		}
 
 		self::fail( "No step named '$name'." );
+	}
+
+	protected static function step_order( array $job, array $names ): array {
+		self::assertIsArray( $job['steps'] ?? null );
+		return \array_values( \array_intersect( \array_column( $job['steps'], 'name' ), $names ) );
 	}
 
 	protected function run_step( string $workflow, string $job, string $name, array $env ): array {
@@ -116,7 +133,7 @@ trait RunsWorkflowStepsTrait {
 			while ( array() !== $lines ) {
 				$line = \array_shift( $lines );
 
-				// GitHub Actions reads `name<<delimiter` as a value spanning the lines up to the delimiter.
+				// GitHub Actions reads name<<delimiter as a value spanning the lines up to the delimiter.
 				if ( 1 === \preg_match( '/^([^=]+)<<(.+)$/', $line, $match ) ) {
 					$length = \array_search( $match[2], $lines, true );
 					self::assertIsInt( $length, "The $key value '$match[1]' has no closing delimiter." );
@@ -135,6 +152,7 @@ trait RunsWorkflowStepsTrait {
 			'output'  => $output,
 			'outputs' => $pairs['outputs'],
 			'env'     => $pairs['env'],
+			'path'    => \file( $this->work_dir . '/github-path', \FILE_IGNORE_NEW_LINES ) ?: array(),
 		);
 	}
 }

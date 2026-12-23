@@ -14,12 +14,12 @@ A reusable workflow cannot elevate above the caller's token, so a caller grants 
 
 ## Shared behavior
 
-- **Node.** `reusable-scripts-styles-lint.yml`, `reusable-phpunit.yml` (when it starts wp-env), `reusable-playwright-e2e.yml` and `reusable-release.yml` install the Node version the project's `package.json` declares, in `engines.node` or in the `volta` or `devEngines.runtime` fields that `actions/setup-node` reads, and fail when it declares none. `reusable-supply-chain-audit.yml` and `reusable-block-json-check.yml` run no project npm code and use a fixed Node.
-- **wp-env.** The PHPUnit and Playwright workflows and the release's artifact test run the project's own `@wordpress/env`, the version its `package-lock.json` pins, so the project declares it in `devDependencies`. wp-env builds the site and its CLI container from Docker Hub's `wordpress:php<version>` and `wordpress:cli-php<version>` images, so WordPress's image and WP-CLI move without a lockfile change. They export `php-version` as `WP_ENV_PHP_VERSION`, which wp-env applies over the `phpVersion` of its config files; the PHPUnit and Playwright workflows export it only when the config in use and its override file pin no `phpVersion`, with one step both workflows share verbatim, and the PHPUnit workflow's `wp-env-php-version` replaces that export. Plugin Check, in `reusable-plugin-check.yml` and in the release build, starts its own environment through `WordPress/plugin-check-action`, without the project's wp-env config.
+- **Node.** `reusable-scripts-styles-lint.yml`, `reusable-phpunit.yml` (when it starts wp-env), `reusable-playwright-e2e.yml` and `reusable-release.yml` install the Node version the project's `package.json` declares, in `engines.node` or in the `volta` or `devEngines.runtime` fields that `actions/setup-node` reads, and fail when it declares none. They install packages with the npm that `node/npm/package-lock.json` locks, checked out from the workflow's own commit of configs, because Node can bundle an older npm than the project's `engines.npm` allows. The declared Node must be one that npm's own `engines` admits, and npm 12's defaults apply: it refuses a Git dependency and skips a dependency's install script unless the project allows them. `reusable-supply-chain-audit.yml` and `reusable-block-json-check.yml` run no project npm code and use a fixed Node.
+- **wp-env.** The PHPUnit and Playwright workflows and the release's artifact test run the project's own `@wordpress/env`, the version its `package-lock.json` pins, so the project declares it in `devDependencies`. wp-env builds the site and its CLI container from Docker Hub's `wordpress:php<version>` and `wordpress:cli-php<version>` images, so WordPress's image and WP-CLI move without a lockfile change. The workflows export `php-version` as `WP_ENV_PHP_VERSION`, which wp-env applies over the `phpVersion` of its config files; the PHPUnit and Playwright workflows export it only when the config in use and its override file pin no `phpVersion`, and the PHPUnit workflow's `wp-env-php-version` replaces that export. Plugin Check, in `reusable-plugin-check.yml` and in the release build, starts its own environment through `WordPress/plugin-check-action`, without the project's wp-env config.
 
 ## block.json schema check — [`reusable-block-json-check.yml`](../.github/workflows/reusable-block-json-check.yml)
 
-Finds every `block.json` under the project path, skipping the `node_modules/` and `vendor/` directories at its top level, and validates each against the trunk schema from `schemas.wp.org`. It succeeds with a message when it finds none. The validator is the ajv-cli that `node/block-json/package-lock.json` locks, checked out from this workflow's own commit of configs, whose `overrides` keep its `fast-json-patch` at the release that fixes its prototype-pollution advisory.
+Finds every `block.json` under the project path, skipping the `node_modules/` and `vendor/` directories at its top level, and validates each against the trunk schema from `schemas.wp.org`. It succeeds with a message when it finds none. The validator is the ajv-cli that `node/block-json/package-lock.json` locks, checked out from this workflow's own commit of configs.
 
 The caller grants `contents: read`.
 
@@ -87,7 +87,7 @@ jobs:
 
 Installs Composer dependencies, optionally starts the project's wp-env, runs a Composer test script, and stops the environment under `always()`.
 
-- Without `wp-env-php-version`, a wp-env config that pins `phpVersion`, at the top level or for one environment, or whose `.override.json` pins it, keeps its PHP: the site can run on a PHP the tooling cannot, such as a plugin's minimum PHP below PHPUnit's, while Composer and the suite run on `php-version`. Without a pin, `php-version` is exported as `WP_ENV_PHP_VERSION` and sets the site's PHP too.
+- A pinned `phpVersion` lets the site run on a PHP the tooling cannot, such as a plugin's minimum PHP below PHPUnit's, while Composer and the suite run on `php-version`.
 - A job on a newer PHP passes both inputs, `php-version` for Composer and any suite outside wp-env and `wp-env-php-version` for the site.
 - `WP_ENV_CORE` is set for the whole job, and `WP_ENV_PHP_VERSION`, when exported, for every step after the environment's start, so a Composer script that starts wp-env again gets the same WordPress and PHP. The config file and Xdebug mode do not carry over, so such a script passes its own `--config` and `--xdebug`.
 
@@ -107,7 +107,7 @@ jobs:
 
 Installs Composer and npm dependencies, builds assets, installs Chromium, starts the project's wp-env, runs the Playwright script, and uploads a failure report.
 
-A wp-env config that pins `phpVersion`, or whose `.override.json` pins it, keeps its PHP, as in the PHPUnit workflow. The project declares `@playwright/test`, or the job fails naming it.
+The project declares `@playwright/test`, or the job fails naming it.
 
 The caller grants `contents: read`.
 
@@ -145,7 +145,7 @@ Builds a plugin's release zip, tests it, checks that the released commit's requi
 
 The workflow runs five jobs:
 
-- `build` (`contents: read`, no secrets) finds the main plugin file as WordPress does, checks the release metadata, installs Composer and npm dependencies without restoring a dependency cache, installs WP-CLI and its `i18n` and `dist-archive` commands from `php/release/composer.lock` in the plugin's copy of this package, regenerates the POT, prunes to production dependencies, builds the zip, checks its contents, runs Plugin Check, and outputs the version and the zip's SHA-256.
+- `build` (`contents: read`, no secrets) finds the main plugin file as WordPress does, checks the release metadata, installs Composer and npm dependencies without restoring a dependency cache, installs WP-CLI and its `i18n` and `dist-archive` commands from `php/release/composer.lock`, checked out from this workflow's own commit of configs, regenerates the POT, prunes to production dependencies, builds the zip, checks its contents, runs Plugin Check, and outputs the version and the zip's SHA-256.
 - `test` (`contents: read`, no secrets) mounts the extracted zip in the project's own wp-env, activates it with `wp plugin activate`, requests the home page, and runs the project's E2E script, which [the scripts contract](scripts-contract.md#fixed-names) names, when the project defines it, after installing Chromium when `@playwright/test` is installed.
 - `provenance` (`actions: read`) requires a successful push run of every file in `required-workflows` on the released commit, so a release reuses the suites proven there; tag a commit once they pass.
 - `release` (`attestations: write`, `contents: write`, `id-token: write`) verifies the zip's digest, attests its build provenance in a public repository, and creates the GitHub release with the zip attached. Its notes are the version's section of `CHANGELOG.md`, which `build` extracts and checks, so a dry run checks the notes the tagged run publishes; without the file, the notes are GitHub's generated notes.
@@ -158,7 +158,6 @@ The `release` and `wp-org` jobs install no Composer or npm dependencies, run no 
 The `build` job fails when:
 
 - the tag is not `v<major>.<minor>.<patch>`, or a prerelease that adds `-dev`, `-alpha`, `-beta` or `-rc` and an optional `.<number>`, such as `v1.3.0-beta.1` (no leading zeros), or `publish` is on without a tag;
-- the plugin does not require `tiparna/configs` under `require-dev`, so its development install holds no `php/release/composer.lock` to install WP-CLI from;
 - a project file breaks a requirement [the scripts contract](scripts-contract.md#release) lists;
 - `publish` is on and the version's `CHANGELOG.md` heading holds the word `unreleased` in any case, such as changelogger's `## 2.0.0 - unreleased`, while a dry run passes on it;
 - `vendor-prefixed/` carries strings in the plugin's text domain but the regenerated POT has none of them;
@@ -169,15 +168,15 @@ A strict `>` lower bound in a package's PHP constraint is read as inclusive. The
 
 A prerelease tag publishes a GitHub prerelease, which GitHub's latest release skips, so only sites on a prerelease update channel are offered it. It never deploys to wp.org, which offers sites only the `Stable tag:` of `readme.txt`, so that header keeps naming the last stable release, and Plugin Check ignores its `stable_tag_mismatch` for a prerelease version.
 
-The artifact test remaps exactly the `wp-content/plugins/<plugin-slug>` key of the config's `mappings` at the built zip and pins the latest stable WordPress core, at the root and in the development and tests environments, through the config's override file, merged into any override the project keeps, so co-mounted plugins, the port and lifecycle scripts survive. It requests the site on the development port the config and its override set.
+The artifact test remaps exactly the `wp-content/plugins/<plugin-slug>` key of the config's `mappings` at the built zip and pins the latest stable WordPress core, at the root and in the development and tests environments, through the config's override file, merged into any override the project keeps, so co-mounted plugins, the port and lifecycle scripts survive. It requests the site at the URL wp-env reports, which takes wp-env 11 or newer.
 
-`plugin-check` runs the GitHub profile, which skips `plugin_updater` and `plugin_readme` as `reusable-plugin-check.yml` does, unless `wp-org` is on, and `exclude-checks` skips further checks as that workflow's input does; a malformed list fails the build before anything installs.
+A malformed `exclude-checks` list fails the build before anything installs.
 
 The `wp-org` job reads `SVN_USERNAME` and `SVN_PASSWORD` in the calling repository's `wp-org-release` environment, and a called workflow sees only the secrets its caller passes, so a caller with `wp-org: true` passes both by name under the job's `secrets:`, as `SVN_USERNAME: ${{ secrets.SVN_USERNAME }}`. Create that environment, store the two secrets there and only there, and protect it: limit its deployments to `v*` tags and require a reviewer, because a workflow on any ref that names an unprotected environment reads its secrets, and the workflow cannot check the rules. A preflight step fails the deploy with instructions when the secrets are missing.
 
-A private or internal repository's release carries no attestation, because GitHub offers attestations there only on Enterprise Cloud. `gh attestation verify <zip> --repo <owner>/<repository>` checks a public release's zip against its attestation.
+A private or internal repository's release carries no attestation, because GitHub offers attestations there only on Enterprise Cloud. `gh attestation verify <zip> --repo <owner>/<repository> --signer-workflow tiparna/configs/.github/workflows/reusable-release.yml` checks a public release's zip against its attestation, whose signer is this workflow rather than the plugin's repository.
 
-The caller grants `actions: read`, `attestations: write`, `contents: write` and `id-token: write`. [The scripts contract](scripts-contract.md#release) lists the files and scripts the workflow expects.
+The caller grants `actions: read`, `attestations: write`, `contents: write` and `id-token: write`. The scripts contract lists [the files](scripts-contract.md#release) and [the scripts](scripts-contract.md#fixed-names) the workflow expects.
 
 ```yaml
 name: Release
@@ -208,7 +207,7 @@ jobs:
 
 Runs each named npm script as a parallel matrix job, after `npm ci` on the Node version `package.json` declares.
 
-The caller grants `contents: read`.
+The caller grants `contents: read`. [The scripts contract](scripts-contract.md#conventional-script-lists) lists the conventional script names.
 
 ```yaml
 jobs:
@@ -217,7 +216,7 @@ jobs:
       contents: read
     uses: tiparna/configs/.github/workflows/reusable-scripts-styles-lint.yml@<sha>
     with:
-      scripts: '["lint:scripts", "lint:styles"]'
+      scripts: '["lint:scripts", "lint:styles", "lint:types"]'
 ```
 
 ## Supply-chain audit — [`reusable-supply-chain-audit.yml`](../.github/workflows/reusable-supply-chain-audit.yml)

@@ -9,7 +9,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   phpunit:
@@ -18,8 +19,6 @@ jobs:
       fail-fast: false
       matrix:
         php-version: ['8.5', '8.6']
-    permissions:
-      contents: read
     uses: ./.github/workflows/reusable-phpunit.yml
     with:
       php-version: ${{ matrix.php-version }}

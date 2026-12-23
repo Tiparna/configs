@@ -5,59 +5,49 @@ on:
     branches: [trunk]
   pull_request:
   schedule:
-    # A weekly run surfaces advisories published against the locked dependencies between changes.
-    - cron: '53 6 * * 1'
+    # Weekly, so advisories published against an unchanged lock surface without a push.
+    - cron: '0 7 * * 1'
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   lint-php:
     name: Lint PHP
-    permissions:
-      contents: read
     uses: ./.github/workflows/reusable-php-lint.yml
     with:
       scripts: '["lint:php:phpcs", "lint:php:phpcs:tests", "lint:php:phpstan"]'
 
   php-syntax:
     name: Check PHP syntax
-    permissions:
-      contents: read
     uses: ./.github/workflows/reusable-php-syntax-check.yml
 
-  php-syntax-legacy:
+  php-syntax-php74:
     name: Check PHP 7.4 syntax
-    # The fixture stands in for a consumer's by-path files, which must still parse on PHP 7.4.
-    permissions:
-      contents: read
+    # A consumer's own PHP runs the release's header check and the by-path files the fixture stands in for, so both must still parse on PHP 7.4.
     uses: ./.github/workflows/reusable-php-syntax-check.yml
     with:
       php-versions: '["7.4"]'
-      paths: '["tests/Fixtures/build-fixture"]'
+      paths: '["php/release", "tests/Fixtures/build-fixture"]'
 
   lint-scripts:
     name: Lint scripts
-    permissions:
-      contents: read
     uses: ./.github/workflows/reusable-scripts-styles-lint.yml
     with:
-      scripts: '["lint:scripts", "lint:config"]'
+      scripts: '["lint:scripts", "test:config"]'
 
+  # node/npm goes without an audit, because npm bundles its dependencies and only a release of npm can fix an advisory in one.
   supply-chain:
     name: Audit the supply chain
-    permissions:
-      contents: read
     uses: ./.github/workflows/reusable-supply-chain-audit.yml
 
   supply-chain-release-tools:
     name: Audit the release tools
-    permissions:
-      contents: read
     uses: ./.github/workflows/reusable-supply-chain-audit.yml
     with:
       project-path: php/release
@@ -65,8 +55,6 @@ jobs:
 
   supply-chain-block-json-tools:
     name: Audit the block.json tools
-    permissions:
-      contents: read
     uses: ./.github/workflows/reusable-supply-chain-audit.yml
     with:
       project-path: node/block-json
@@ -75,8 +63,6 @@ jobs:
   block-json:
     name: Check block.json files
     # This repository ships no blocks, so the check runs against a fixture.
-    permissions:
-      contents: read
     uses: ./.github/workflows/reusable-block-json-check.yml
     with:
       project-path: tests/Fixtures/block-json
@@ -85,8 +71,6 @@ jobs:
     name: Build the Plugin Check fixture
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,8 +88,6 @@ jobs:
     name: Run Plugin Check
     needs: plugin-check-build
     # The fixture fails Plugin Check unless the GitHub profile skips its Update URI and its missing readme.txt and the scan skips vendor-prefixed/.
-    permissions:
-      contents: read
     uses: ./.github/workflows/reusable-plugin-check.yml
     with:
       artifact: build-fixture

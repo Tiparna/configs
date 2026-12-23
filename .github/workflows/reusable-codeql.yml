@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 30
     permissions: {}
     steps:
-      # An empty JSON array expands to zero matrix jobs that report success, silently skipping the security scan.
+      # GitHub fails a run over an empty matrix, and this check names the input that is empty.
       - name: Reject an empty languages array
         env:
           LANGUAGES: ${{ inputs.languages }}
@@ -44,7 +44,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          # The code-scanning alerts endpoint answers 403 naming Advanced Security or Code Security exactly where analyze would fail, and 404 naming no analysis where code scanning is on but empty; any other answer reads as available, because a skipped analyze passes as a green check.
+          # The code-scanning alerts endpoint answers 403 naming Advanced Security or Code Security exactly where analyze would fail, and 404 naming no analysis where code scanning is on but empty. Any other answer reads as available, because a skipped analyze passes as a green check.
           probe_body="${RUNNER_TEMP}/ghas-probe.json"
           http_code=$(curl -s --retry 2 --retry-all-errors --retry-delay 5 --max-time 15 -o "$probe_body" -w '%{http_code}' \
             -H "Authorization: Bearer ${GH_TOKEN}" \

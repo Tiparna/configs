@@ -13,30 +13,13 @@ final class PhpcsProfilesTest extends TestCase {
 
 	#[\Override]
 	protected function setUp(): void {
-		$this->scan_dir = ( \realpath( \sys_get_temp_dir() ) ?: \sys_get_temp_dir() ) . '/wp-configs-phpcs-' . \uniqid();
+		$this->scan_dir = ( \realpath( \sys_get_temp_dir() ) ?: \sys_get_temp_dir() ) . '/wp-configs-phpcs-' . \bin2hex( \random_bytes( 8 ) );
 		\mkdir( $this->scan_dir );
 	}
 
 	#[\Override]
 	protected function tearDown(): void {
 		new Filesystem()->remove( $this->scan_dir );
-	}
-
-	public static function provide_profiles(): array {
-		return array(
-			'production' => array( 'phpcs.dist.xml' ),
-			'tests'      => array( 'phpcs.tests.dist.xml' ),
-		);
-	}
-
-	#[DataProvider( 'provide_profiles' )]
-	public function test_profile_excludes_vendor_directories_case_sensitively( string $profile ): void {
-		foreach ( array( 'vendor', 'vendor-prefixed', 'src/Vendor' ) as $dir ) {
-			\mkdir( $this->scan_dir . '/' . $dir, 0777, true );
-			\file_put_contents( $this->scan_dir . '/' . $dir . '/x.php', "<?php declare( strict_types=1 );\n\n\$a = [];\n" );
-		}
-
-		self::assertSame( array( 'src/Vendor/x.php' ), \array_keys( $this->scan( self::RULESET_DIR . '/' . $profile ) ) );
 	}
 
 	public function test_production_profile_scans_a_project_s_own_files_and_skips_tooling_and_generated_ones(): void {
@@ -56,12 +39,16 @@ final class PhpcsProfilesTest extends TestCase {
 		self::assertSame( $scanned, $reported );
 	}
 
-	public function test_tests_profile_scans_a_tests_directory_the_production_profile_skips(): void {
-		\mkdir( $this->scan_dir . '/tests' );
-		\file_put_contents( $this->scan_dir . '/tests/x.php', "<?php declare( strict_types=1 );\n\n\$a = [];\n" );
+	public function test_tests_profile_scans_a_tests_directory_and_skips_vendor_directories(): void {
+		foreach ( array( 'src/Vendor', 'tests', 'vendor', 'vendor-prefixed' ) as $dir ) {
+			\mkdir( $this->scan_dir . '/' . $dir, 0777, true );
+			\file_put_contents( $this->scan_dir . '/' . $dir . '/x.php', "<?php declare( strict_types=1 );\n\n\$a = [];\n" );
+		}
 
-		self::assertSame( array( 'tests/x.php' ), \array_keys( $this->scan( self::RULESET_DIR . '/phpcs.tests.dist.xml' ) ) );
-		self::assertSame( array(), $this->scan( self::RULESET_DIR . '/phpcs.dist.xml' ) );
+		$reported = \array_keys( $this->scan( self::RULESET_DIR . '/phpcs.tests.dist.xml' ) );
+		\sort( $reported );
+
+		self::assertSame( array( 'src/Vendor/x.php', 'tests/x.php' ), $reported );
 	}
 
 	public function test_production_profile_accepts_slashes_between_hook_name_levels(): void {
@@ -145,7 +132,6 @@ final class PhpcsProfilesTest extends TestCase {
 
 	public static function provide_floor_overrides(): array {
 		$floors = '<config name="testVersion" value="7.4-"/><config name="minimum_wp_version" value="6.8"/>';
-
 		return array(
 			'shared-floors'                  => array( '', array(), false ),
 			'config-in-the-consumer-ruleset' => array( $floors, array(), false ),

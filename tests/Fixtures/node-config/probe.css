@@ -1,4 +1,4 @@
-/* Smoke fixture: a target path for `stylelint --print-config` to resolve the base config against. */
+/* The path stylelint --print-config resolves the base config for. */
 .config-smoke {
 	display: block;
 }

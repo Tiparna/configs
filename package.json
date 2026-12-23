@@ -12,11 +12,12 @@
 	"bugs": "https://github.com/tiparna/configs/issues",
 	"engines": {
 		"node": ">=26",
-		"npm": ">=11"
+		"npm": ">=12"
 	},
 	"files": [
 		"node/",
 		"!node/block-json/",
+		"!node/npm/",
 		"LICENSE"
 	],
 	"exports": {
@@ -45,6 +46,7 @@
 	},
 	"overrides": {
 		"css-what": "^8.1.0",
+		"domutils": "^4.1.0",
 		"katex": "^0.18.2",
 		"markdownlint-cli": "^0.50.1"
 	},
@@ -56,19 +58,19 @@
 		"packages-update": "npm update",
 		"packages-update:wp": "wp-scripts packages-update",
 
-		"format:scripts": "wp-scripts format ./node tests/Fixtures/node-config/smoke.mjs eslint.config.mjs",
-		"format:all": "( composer format:php || [ $? -eq 1 ] ) && npm run format:scripts",
+		"format:scripts": "wp-scripts format ./node tests/Unit/node-config.mjs eslint.config.mjs",
+		"format:all": "( composer format:php || [ $? -eq 1 ] ) && ( composer format:php:tests || [ $? -eq 1 ] ) && npm run format:scripts",
 
-		"lint:scripts": "wp-scripts lint-js ./node tests/Fixtures/node-config/smoke.mjs eslint.config.mjs",
-		"lint:config": "node tests/Fixtures/node-config/smoke.mjs",
-		"lint:all": "composer lint:php && npm run lint:scripts && npm run lint:config",
+		"lint:scripts": "wp-scripts lint-js ./node tests/Unit/node-config.mjs eslint.config.mjs",
+		"lint:all": "composer lint:php && npm run lint:scripts",
 
 		"audit": "composer audit --locked --abandoned=report && npm audit --omit=dev --audit-level=high",
 		"audit:fix": "npm audit fix",
 		"check:engines": "wp-scripts check-engines",
 		"check:licenses": "wp-scripts check-licenses",
 
-		"test:all": "composer test:all",
-		"quality-check:all": "composer quality-check:all && npm run lint:scripts && npm run lint:config"
+		"test:config": "node tests/Unit/node-config.mjs",
+		"test:all": "composer test:all && npm run test:config",
+		"quality-check:all": "composer quality-check:all && npm run lint:scripts && npm run test:config"
 	}
 }

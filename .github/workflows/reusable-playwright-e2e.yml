@@ -13,7 +13,7 @@ on:
         type: string
         required: true
       php-version:
-        description: 'PHP version for Composer and any suite outside wp-env, and for the site in wp-env when its config and override file pin no phpVersion.'
+        description: 'PHP version for Composer, and for the site in wp-env when its config and override file pin no phpVersion.'
         type: string
         required: false
         default: '8.5'
@@ -66,7 +66,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ inputs.php-version }}
           coverage: none
@@ -87,6 +87,23 @@ jobs:
           node-version-file: ${{ inputs.project-path }}/package.json
           cache: 'npm'
           cache-dependency-path: ${{ inputs.project-path }}/package-lock.json
+
+      # Node can bundle an older npm than the project requires, so npm installs from this workflow's own commit of configs, whose lock Dependabot keeps current.
+      - name: Check out npm
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .npm-tools
+          sparse-checkout: node/npm
+          persist-credentials: false
+
+      - name: Install npm
+        run: |
+          # Outside the workspace, the checkout stays out of the project's own checks.
+          mv .npm-tools "$RUNNER_TEMP/npm-tools"
+          npm ci --prefix "$RUNNER_TEMP/npm-tools/node/npm" --engine-strict --ignore-scripts --no-audit --no-fund
+          echo "$RUNNER_TEMP/npm-tools/node/npm/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Install Composer dependencies
         uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
@@ -127,7 +144,7 @@ jobs:
         working-directory: ${{ inputs.project-path }}
         run: npx --no-install playwright install --with-deps chromium
 
-      # Since wp-env applies WP_ENV_PHP_VERSION over a config's phpVersion, a pinned site keeps its PHP while Composer and the suite run on php-version.
+      # Since wp-env applies WP_ENV_PHP_VERSION over a config's phpVersion, a pinned site keeps its PHP while Composer runs on php-version.
       - name: Resolve the site's PHP
         working-directory: ${{ inputs.project-path }}
         env:
@@ -147,11 +164,7 @@ jobs:
         env:
           WP_ENV_CONFIG_FILE: ${{ inputs.wp-env-config-file }}
         run: |
-          args=()
-          if [ -n "$WP_ENV_CONFIG_FILE" ]; then
-            args+=(--config "$WP_ENV_CONFIG_FILE")
-          fi
-          ./node_modules/.bin/wp-env start "${args[@]}"
+          ./node_modules/.bin/wp-env start ${WP_ENV_CONFIG_FILE:+--config "$WP_ENV_CONFIG_FILE"}
 
       - name: Run the Playwright tests
         working-directory: ${{ inputs.project-path }}
@@ -178,8 +191,4 @@ jobs:
         run: |
           # Teardown runs on failure too, including a failure that happened before the binary existed.
           [ -x ./node_modules/.bin/wp-env ] || exit 0
-          args=()
-          if [ -n "$WP_ENV_CONFIG_FILE" ]; then
-            args+=(--config "$WP_ENV_CONFIG_FILE")
-          fi
-          ./node_modules/.bin/wp-env stop "${args[@]}"
+          ./node_modules/.bin/wp-env stop ${WP_ENV_CONFIG_FILE:+--config "$WP_ENV_CONFIG_FILE"}

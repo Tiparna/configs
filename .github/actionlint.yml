@@ -1,5 +1,5 @@
 # The job context's workflow_repository and workflow_sha, which GitHub documents for a reusable workflow's own commit, are not yet known to actionlint.
 paths:
-  .github/workflows/reusable-block-json-check.yml:
+  .github/workflows/reusable-*.yml:
     ignore:
       - 'property "workflow_(repository|sha)" is not defined'
