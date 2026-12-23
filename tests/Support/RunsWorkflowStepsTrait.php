@@ -12,7 +12,7 @@ trait RunsWorkflowStepsTrait {
 
 	#[Before]
 	protected function create_work_dir(): void {
-		$this->work_dir = ( \realpath( \sys_get_temp_dir() ) ?: \sys_get_temp_dir() ) . '/wp-configs-workflow-' . \uniqid();
+		$this->work_dir = ( \realpath( \sys_get_temp_dir() ) ?: \sys_get_temp_dir() ) . '/wp-configs-workflow-' . \bin2hex( \random_bytes( 8 ) );
 		\mkdir( $this->work_dir . '/project', 0777, true );
 		\mkdir( $this->work_dir . '/bin' );
 	}

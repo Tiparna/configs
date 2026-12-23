@@ -23,7 +23,7 @@ final class PhpstanConfigTest extends TestCase {
 	public function test_the_wordpress_floor_admits_its_release_s_functions_until_a_project_lowers_it(): void {
 		self::assertSame( array(), $this->analyse( 'floor.php' ) );
 
-		$config = ( \realpath( \sys_get_temp_dir() ) ?: \sys_get_temp_dir() ) . '/wp-configs-phpstan-' . \uniqid() . '.neon';
+		$config = ( \realpath( \sys_get_temp_dir() ) ?: \sys_get_temp_dir() ) . '/wp-configs-phpstan-' . \bin2hex( \random_bytes( 8 ) ) . '.neon';
 		\file_put_contents( $config, \sprintf( "includes:\n\t- %s\nparameters:\n\tWPCompat:\n\t\trequiresAtLeast: '7.1'\n", \dirname( __DIR__, 2 ) . '/php/quality-assurance/phpstan.dist.neon' ) );
 		try {
 			self::assertSame( array( 'WPCompat.functionNotAvailable' ), $this->analyse( 'floor.php', $config ) );
@@ -33,7 +33,7 @@ final class PhpstanConfigTest extends TestCase {
 	}
 
 	public function test_the_path_discovery_adds_a_plugin_s_conventional_files_and_scans_its_scoped_dependencies(): void {
-		$project = ( \realpath( \sys_get_temp_dir() ) ?: \sys_get_temp_dir() ) . '/wp-configs-phpstan-' . \uniqid();
+		$project = ( \realpath( \sys_get_temp_dir() ) ?: \sys_get_temp_dir() ) . '/wp-configs-phpstan-' . \bin2hex( \random_bytes( 8 ) );
 		foreach ( array( 'src', 'includes', 'blocks', 'vendor-prefixed/acme/library', 'docs' ) as $dir ) {
 			\mkdir( "$project/$dir", 0777, true );
 		}
