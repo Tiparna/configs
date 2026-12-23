@@ -145,7 +145,6 @@ final class PhpcsProfilesTest extends TestCase {
 
 	public static function provide_floor_overrides(): array {
 		$floors = '<config name="testVersion" value="7.4-"/><config name="minimum_wp_version" value="6.8"/>';
-
 		return array(
 			'shared-floors'                  => array( '', array(), false ),
 			'config-in-the-consumer-ruleset' => array( $floors, array(), false ),

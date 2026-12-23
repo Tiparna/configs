@@ -57,7 +57,6 @@ final class BlockJsonCheckWorkflowTest extends TestCase {
 		$this->write_executable( 'bin/ajv', "#!/usr/bin/env bash\nwhile [ \$# -gt 0 ]; do\n\tcase \"\$1\" in\n\t\t-d) echo \"\$2\" >> \"\$HOME/ajv-calls\"; shift 2 ;;\n\t\t*) shift ;;\n\tesac\ndone\nexit $ajv_status\n" );
 		$this->write_executable( 'bin/npx', "#!/usr/bin/env bash\necho \"npx \$*\" >> \"\$HOME/npx-calls\"\nexit 1\n" );
 		$this->write_executable( 'bin/curl', "#!/usr/bin/env bash\necho \"\$*\" >> \"\$HOME/curl-calls\"\nwhile [ \$# -gt 0 ]; do\n\tcase \"\$1\" in\n\t\t-o) echo '{}' > \"\$2\"; shift 2 ;;\n\t\t*) shift ;;\n\tesac\ndone\n" );
-
 		return $this->run_step(
 			'reusable-block-json-check.yml',
 			'validate',

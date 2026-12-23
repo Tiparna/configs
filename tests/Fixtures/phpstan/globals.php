@@ -11,7 +11,6 @@ function read_title( int $post_id ): ?string {
 	global $wpdb;
 
 	$title = $wpdb->get_var( $wpdb->prepare( 'SELECT post_title FROM %i WHERE ID = %d', $wpdb->posts, $post_id ) );
-
 	return \is_string( $title ) ? $title : null;
 }
 
@@ -22,7 +21,6 @@ function read_title( int $post_id ): ?string {
  */
 function count_post_types(): int {
 	global $wp_post_types;
-
 	return \count( $wp_post_types );
 }
 
@@ -43,7 +41,6 @@ final class CurrentPost {
 		global $wpdb, $post;
 
 		$wpdb->flush();
-
 		return \is_null( $post ) ? '' : $post->post_title;
 	}
 }
@@ -75,7 +72,6 @@ function sort_then_flush( array $ids ): array {
 	global $wpdb;
 
 	$wpdb->flush();
-
 	return $ids;
 }
 
@@ -86,6 +82,5 @@ function sort_then_flush( array $ids ): array {
  */
 function render_first(): string {
 	global $render_item;
-
 	return $render_item( 1 );
 }

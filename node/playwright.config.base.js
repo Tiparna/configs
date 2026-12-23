@@ -9,7 +9,6 @@ module.exports = ( { port } ) => {
 	process.env.WP_ARTIFACTS_PATH ??= 'tests/.cache/artifacts';
 
 	const wpBaseConfig = require( '@wordpress/scripts/config/playwright.config.js' );
-
 	return {
 		...wpBaseConfig,
 		testDir: 'tests/EndToEnd',

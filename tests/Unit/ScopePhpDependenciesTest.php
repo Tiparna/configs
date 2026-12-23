@@ -351,7 +351,6 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 	public static function provide_undeclared_prefixed_names(): array {
 		$return = "\t\treturn \\__(";
-
 		return array(
 			'function-newer-than-the-stubs'   => array( $return, "\t\t\\wc_get_future_feature();\n" . $return, 'Acme\Scoped\wc_get_future_feature' ),
 			'class-string-newer-than-stubs'   => array( $return, "\t\t\\class_exists( 'WC_Future_Feature' );\n" . $return, 'Acme\Scoped\WC_Future_Feature' ),
@@ -599,7 +598,6 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 	public static function provide_missing_packages(): array {
 		$without_psr_log = \array_values( \array_diff( \array_merge( self::FIXTURE_PACKAGES, self::THIRD_PARTY_PACKAGES ), array( 'psr/log' ) ) );
-
 		return array(
 			'named-package'       => array( array( 'acme/absent' ), self::FIXTURE_PACKAGES, 'acme/absent' ),
 			'pattern'             => array( array( 'acme/absent-*' ), self::FIXTURE_PACKAGES, 'acme/absent-*' ),
@@ -738,28 +736,24 @@ final class ScopePhpDependenciesTest extends TestCase {
 	protected static function package_dirs( string $output_dir ): array {
 		$package_dirs = \glob( $output_dir . '/*/*', \GLOB_ONLYDIR );
 		self::assertIsArray( $package_dirs );
-
 		return \array_map( static fn ( string $dir ): string => \substr( $dir, \strlen( $output_dir ) + 1 ), $package_dirs );
 	}
 
 	protected static function entries( string $dir ): array {
 		$entries = \scandir( $dir );
 		self::assertIsArray( $entries );
-
 		return \array_values( \array_diff( $entries, array( '.', '..' ) ) );
 	}
 
 	protected static function decode( string $file ): array {
 		$decoded = \json_decode( self::read( $file ), true, flags: \JSON_THROW_ON_ERROR );
 		self::assertIsArray( $decoded );
-
 		return $decoded;
 	}
 
 	protected static function read( string $file ): string {
 		$contents = \file_get_contents( $file );
 		self::assertIsString( $contents );
-
 		return $contents;
 	}
 }

@@ -55,7 +55,6 @@ final class SupplyChainAuditWorkflowTest extends TestCase {
 
 	public static function provide_npm_reports(): array {
 		$findings = '{"metadata": {"vulnerabilities": {"info": 0, "low": 1, "moderate": 0, "high": 0, "critical": 0, "total": 1}}}';
-
 		return array(
 			'clean-audit'                   => array( '{"metadata": {"vulnerabilities": {"total": 0}}}', 0, 'false', 0, '' ),
 			'findings-in-advisory-mode'     => array( $findings, 1, 'false', 0, '::warning::npm audit reported findings' ),
@@ -89,7 +88,6 @@ final class SupplyChainAuditWorkflowTest extends TestCase {
 	protected function audit( ?string $fixture, string $fail_on_findings ): array {
 		$report = \is_null( $fixture ) ? '/dev/null' : __DIR__ . '/../Fixtures/composer-audit/' . $fixture;
 		$this->write_executable( 'bin/composer', "#!/usr/bin/env bash\ncat " . \escapeshellarg( $report ) . "\nexit 1\n" );
-
 		return $this->run_step(
 			'reusable-supply-chain-audit.yml',
 			'composer-audit',

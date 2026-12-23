@@ -75,7 +75,6 @@ final class PhpstanConfigTest extends TestCase {
 
 		// PHPStan exits non-zero without reporting an error when the configuration fails to load.
 		self::assertSame( array() === $matches[1] ? 0 : 1, $exit_code, \implode( "\n", $output ) );
-
 		return $matches[1];
 	}
 }
