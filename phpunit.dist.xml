@@ -3,25 +3,24 @@
 		 xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
 		 bootstrap="vendor/autoload.php"
 		 colors="true"
+		 cacheDirectory="tests/.cache/phpunit"
 		 executionOrder="random"
-		 displayDetailsOnTestsThatTriggerWarnings="true"
-		 displayDetailsOnTestsThatTriggerNotices="true"
-		 displayDetailsOnTestsThatTriggerDeprecations="true"
+		 beStrictAboutOutputDuringTests="true"
 		 failOnDeprecation="true"
-		 failOnWarning="true"
 		 failOnNotice="true"
 		 failOnRisky="true"
-		 beStrictAboutOutputDuringTests="true"
-		 cacheDirectory="tests/.cache/phpunit">
-	<php>
-		<!-- A scope run parses the declared stubs in-process, as under Composer, which raises the limit to 1.5 GB. -->
-		<ini name="memory_limit" value="1536M"/>
-	</php>
+		 failOnWarning="true">
 	<testsuites>
 		<testsuite name="Unit">
 			<directory>tests/Unit</directory>
 		</testsuite>
 	</testsuites>
+
+	<php>
+		<!-- A scope run parses the declared stubs in-process, as under Composer, which raises the limit to 1.5 GB. -->
+		<ini name="memory_limit" value="1536M"/>
+	</php>
+
 	<source>
 		<include>
 			<directory>php/composer</directory>

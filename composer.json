@@ -1,9 +1,9 @@
 {
 	"name": "tiparna/configs",
-	"type": "library",
-
 	"description": "Shared tooling that lets WordPress projects be checked, scoped and released the same way.",
+	"type": "library",
 	"license": "MIT",
+	"homepage": "https://github.com/tiparna/configs",
 	"authors": [
 		{
 			"name": "Tiparna contributors",
@@ -51,7 +51,7 @@
 		"humbug/php-scoper": "<0.18 || >=0.19"
 	},
 	"suggest": {
-		"humbug/php-scoper": "Required for the dependency-scoping pipeline (ScopePhpDependencies + the scoper-base config).",
+		"humbug/php-scoper": "Required for the dependency-scoping pipeline (ScopePhpDependencies and the scoper-base config).",
 		"jetbrains/phpstorm-stubs": "The dependency-scoping pipeline reads PHP's own symbols from it, and humbug/php-scoper installs it."
 	},
 
