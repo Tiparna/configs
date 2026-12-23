@@ -6,8 +6,7 @@ on:
   pull_request:
     branches: [trunk]
   schedule:
-    # Off the top of the hour and staggered against the other weekly crons.
-    - cron: '29 6 * * 1'
+    - cron: '0 6 * * 1'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,6 +16,7 @@ permissions: {}
 
 jobs:
   analyze:
+    name: CodeQL
     permissions:
       actions: read
       contents: read

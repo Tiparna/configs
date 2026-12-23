@@ -7,8 +7,8 @@ on:
   pull_request:
     paths: ['.github/**']
   schedule:
-    # A weekly run off the hour keeps zizmor's online audits current between workflow changes.
-    - cron: '17 6 * * 1'
+    # Re-runs zizmor's online audits between workflow changes.
+    - cron: '0 6 * * 1'
   workflow_dispatch:
 
 concurrency:
@@ -19,6 +19,7 @@ permissions: {}
 
 jobs:
   checks:
+    name: Workflow Checks
     permissions:
       contents: read
       security-events: write

@@ -7,7 +7,6 @@ updates:
       day: monday
       time: '06:00'
       timezone: UTC
-    open-pull-requests-limit: 5
     cooldown:
       default-days: 7
     groups:
@@ -22,7 +21,6 @@ updates:
       day: monday
       time: '06:00'
       timezone: UTC
-    open-pull-requests-limit: 5
     cooldown:
       default-days: 7
     groups:
@@ -37,7 +35,6 @@ updates:
       day: monday
       time: '06:00'
       timezone: UTC
-    open-pull-requests-limit: 5
     cooldown:
       default-days: 7
     # The ESLint base loads typescript-eslint, which refuses TypeScript 7.
@@ -56,7 +53,6 @@ updates:
       day: monday
       time: '06:00'
       timezone: UTC
-    open-pull-requests-limit: 5
     cooldown:
       default-days: 7
     groups:
@@ -85,10 +81,8 @@ updates:
       day: monday
       time: '06:00'
       timezone: UTC
-    open-pull-requests-limit: 5
     cooldown:
       default-days: 7
-    # Action bumps stay grouped here, because consumers decide per bump which ones may automerge.
     groups:
       github-actions:
         patterns:
