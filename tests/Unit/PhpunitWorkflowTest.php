@@ -168,22 +168,38 @@ final class PhpunitWorkflowTest extends TestCase {
 		}
 	}
 
+	public function test_npm_installs_outside_the_workspace_and_comes_first_on_the_path(): void {
+		$this->write_project( array( '.npm-tools/node/npm/package-lock.json' => '{}' ) );
+		$this->write_executable( 'bin/npm', "#!/usr/bin/env bash\necho \"\$*\" > \"\$HOME/npm-arguments\"\n" );
+		\mkdir( $this->work_dir . '/runner-temp' );
+
+		$result = $this->run_step( 'reusable-phpunit.yml', 'phpunit', 'Install npm', array( 'RUNNER_TEMP' => $this->work_dir . '/runner-temp' ) );
+
+		self::assertSame( 0, $result['status'], $result['output'] );
+		$tools = $this->work_dir . '/runner-temp/npm-tools/node/npm';
+		self::assertSame( "ci --prefix $tools --engine-strict --ignore-scripts --no-audit --no-fund\n", \file_get_contents( $this->work_dir . '/npm-arguments' ) );
+		self::assertFileExists( "$tools/package-lock.json" );
+		self::assertDirectoryDoesNotExist( $this->work_dir . '/project/.npm-tools' );
+		self::assertSame( array( "$tools/node_modules/.bin" ), $result['path'] );
+	}
+
 	public static function provide_copied_steps(): array {
 		return array(
 			'node-version' => array(
 				'Require a Node version in package.json',
-				array(
-					'reusable-playwright-e2e.yml'      => 'e2e',
-					'reusable-release.yml'             => 'build',
-					'reusable-scripts-styles-lint.yml' => 'lint',
-				),
+				array( array( 'reusable-playwright-e2e.yml', 'e2e' ), array( 'reusable-release.yml', 'build' ), array( 'reusable-scripts-styles-lint.yml', 'lint' ) ),
+			),
+			'npm'          => array(
+				'Install npm',
+				array( array( 'reusable-playwright-e2e.yml', 'e2e' ), array( 'reusable-release.yml', 'build' ), array( 'reusable-release.yml', 'test' ), array( 'reusable-scripts-styles-lint.yml', 'lint' ) ),
 			),
 			'wp-env-check' => array(
 				'Install npm dependencies',
-				array(
-					'reusable-playwright-e2e.yml' => 'e2e',
-					'reusable-release.yml'        => 'test',
-				),
+				array( array( 'reusable-playwright-e2e.yml', 'e2e' ), array( 'reusable-release.yml', 'test' ) ),
+			),
+			'wp-env-stop'  => array(
+				'Stop wp-env',
+				array( array( 'reusable-playwright-e2e.yml', 'e2e' ), array( 'reusable-release.yml', 'test' ) ),
 			),
 		);
 	}
@@ -193,8 +209,8 @@ final class PhpunitWorkflowTest extends TestCase {
 		$script = self::step( self::job( 'reusable-phpunit.yml', 'phpunit' ), $name )['run'] ?? null;
 		self::assertIsString( $script );
 
-		foreach ( $copies as $workflow => $job ) {
-			self::assertSame( $script, self::step( self::job( $workflow, $job ), $name )['run'] ?? null, $workflow );
+		foreach ( $copies as [ $workflow, $job ] ) {
+			self::assertSame( $script, self::step( self::job( $workflow, $job ), $name )['run'] ?? null, "$workflow $job" );
 		}
 	}
 }

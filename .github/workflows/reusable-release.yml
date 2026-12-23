@@ -1,5 +1,4 @@
 name: Release
-# A caller grants contents: write, actions: read, id-token: write and attestations: write, every permission the called jobs declare, or the call fails at startup.
 
 on:
   workflow_call:
@@ -256,6 +255,23 @@ jobs:
           node-version-file: ${{ inputs.project-path }}/package.json
           package-manager-cache: false
 
+      # Node can bundle an older npm than the project requires, so npm installs from this workflow's own commit of configs, whose lock Dependabot keeps current.
+      - name: Check out npm
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .npm-tools
+          sparse-checkout: node/npm
+          persist-credentials: false
+
+      - name: Install npm
+        run: |
+          # Outside the workspace, the checkout stays out of the project's own checks.
+          mv .npm-tools "$RUNNER_TEMP/npm-tools"
+          npm ci --prefix "$RUNNER_TEMP/npm-tools/node/npm" --engine-strict --ignore-scripts --no-audit --no-fund
+          echo "$RUNNER_TEMP/npm-tools/node/npm/node_modules/.bin" >> "$GITHUB_PATH"
+
       # The release tools install from this workflow's own commit of configs, whose lock Dependabot keeps current.
       - name: Check out the release tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -381,6 +397,7 @@ jobs:
           done <<< "$entries"
           exit "$status"
 
+      # Both digests are taken before Plugin Check, whose action installs an unpinned @wordpress/env on this runner.
       - name: Record the archive digest
         id: archive-digest
         working-directory: ${{ inputs.project-path }}
@@ -502,7 +519,7 @@ jobs:
         run: |
           # Outside the workspace, the checkout stays out of the project's own checks.
           mv .npm-tools "$RUNNER_TEMP/npm-tools"
-          npm ci --prefix "$RUNNER_TEMP/npm-tools/node/npm" --ignore-scripts --no-audit --no-fund
+          npm ci --prefix "$RUNNER_TEMP/npm-tools/node/npm" --engine-strict --ignore-scripts --no-audit --no-fund
           echo "$RUNNER_TEMP/npm-tools/node/npm/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Install Composer dependencies

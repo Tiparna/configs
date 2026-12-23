@@ -12,11 +12,12 @@
 	"bugs": "https://github.com/tiparna/configs/issues",
 	"engines": {
 		"node": ">=26",
-		"npm": ">=11"
+		"npm": ">=12"
 	},
 	"files": [
 		"node/",
 		"!node/block-json/",
+		"!node/npm/",
 		"LICENSE"
 	],
 	"exports": {

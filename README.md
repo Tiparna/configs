@@ -46,6 +46,8 @@ The Node baselines resolve through `node_modules`, so a project that uses them a
 }
 ```
 
+npm installs a Git dependency only where the project allows it, so the project also commits an `.npmrc` that holds `allow-git=root`.
+
 ## PHPCS
 
 Two profiles share `php/quality-assurance/phpcs.base.dist.xml`, which runs the full `WordPress` standard and PHPCompatibilityWP:

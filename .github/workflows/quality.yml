@@ -48,6 +48,7 @@ jobs:
     with:
       scripts: '["lint:scripts", "lint:config"]'
 
+  # node/npm goes without an audit, because npm bundles its dependencies and only a release of npm can fix an advisory in one.
   supply-chain:
     name: Audit the supply chain
     permissions:

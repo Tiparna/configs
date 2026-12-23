@@ -88,6 +88,23 @@ jobs:
           cache: 'npm'
           cache-dependency-path: ${{ inputs.project-path }}/package-lock.json
 
+      # Node can bundle an older npm than the project requires, so npm installs from this workflow's own commit of configs, whose lock Dependabot keeps current.
+      - name: Check out npm
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .npm-tools
+          sparse-checkout: node/npm
+          persist-credentials: false
+
+      - name: Install npm
+        run: |
+          # Outside the workspace, the checkout stays out of the project's own checks.
+          mv .npm-tools "$RUNNER_TEMP/npm-tools"
+          npm ci --prefix "$RUNNER_TEMP/npm-tools/node/npm" --engine-strict --ignore-scripts --no-audit --no-fund
+          echo "$RUNNER_TEMP/npm-tools/node/npm/node_modules/.bin" >> "$GITHUB_PATH"
+
       - name: Install Composer dependencies
         uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
         with:

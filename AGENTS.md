@@ -13,7 +13,8 @@ configs/
 │   ├── phpstan/                # GlobalTagVisitor, which the PHPStan profile registers
 │   └── release/                # the header check reusable-release.yml runs, and the manifest and lock of the packages it installs
 ├── node/                       # tsconfig, ESLint, Stylelint and Playwright baselines
-│   └── block-json/             # the manifest and lock of the ajv-cli reusable-block-json-check.yml installs, which the npm package leaves out
+│   ├── block-json/             # the manifest and lock of the ajv-cli reusable-block-json-check.yml installs, which the npm package leaves out
+│   └── npm/                    # the manifest and lock of the npm the reusable workflows install a project's packages with, left out likewise
 ├── docs/                       # workflows.md (what each workflow runs), scripts-contract.md (scripts, files, floors) and scoping.md (the scoping contract)
 ├── tests/
 │   ├── Unit/                   # PHPUnit tests that run the real tools
