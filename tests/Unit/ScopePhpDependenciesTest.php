@@ -2,10 +2,6 @@
 
 namespace Tiparna\Config\Tests\Unit;
 
-use Composer\Composer;
-use Composer\IO\NullIO;
-use Composer\Script\Event;
-use Composer\Util\Platform;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -137,19 +133,27 @@ final class ScopePhpDependenciesTest extends TestCase {
 	}
 
 	public function test_scope_run_scopes_only_on_a_development_install(): void {
-		$project = self::make_project( array( 'acme/loader' ) );
-		Platform::putEnv( 'COMPOSER', $project . '/composer.json' );
+		$project = self::make_project( array( 'acme/legacy' ), array( 'text-domain' => null ) );
 
-		try {
-			ScopePhpDependencies::postAutoloadDump( new Event( 'post-autoload-dump', new Composer(), new NullIO(), false ) );
-			self::assertDirectoryDoesNotExist( $project . '/vendor-prefixed' );
+		$manifest = self::decode( $project . '/composer.json' );
+		self::assertIsArray( $manifest['autoload'] );
+		$manifest['autoload']['psr-4'] = array( 'Tiparna\\Config\\Composer\\' => __DIR__ . '/../../php/composer/' );
+		$manifest['scripts']           = array( 'post-autoload-dump' => ScopePhpDependencies::class . '::postAutoloadDump' );
+		\file_put_contents( $project . '/composer.json', \json_encode( $manifest, \JSON_THROW_ON_ERROR ) );
 
-			ScopePhpDependencies::postAutoloadDump( new Event( 'post-autoload-dump', new Composer(), new NullIO(), true ) );
-			self::assertFileExists( $project . '/vendor-prefixed/acme/loader/load.php' );
-		} finally {
-			Platform::clearEnv( 'COMPOSER' );
-		}
+		// Composer loads the older libraries it bundles before the project's, so only its own process shows a method they lack. A Composer script finds the copy in vendor/bin first, which bundles none.
+		$composer = \getenv( 'COMPOSER_BINARY' ) ?: 'composer';
+		$command  = \sprintf( 'COMPOSER=%s COMPOSER_VENDOR_DIR=%s %s run-script post-autoload-dump --no-interaction --no-plugins', \escapeshellarg( $project . '/composer.json' ), \escapeshellarg( self::VENDOR_DIR ), \escapeshellarg( $composer ) );
+
+		\exec( "$command --no-dev 2>&1", $output, $exit_code );
+		self::assertSame( 0, $exit_code, \implode( "\n", $output ) );
+		self::assertDirectoryDoesNotExist( $project . '/vendor-prefixed' );
+
+		\exec( "$command --dev 2>&1", $output, $exit_code );
+		self::assertSame( 0, $exit_code, \implode( "\n", $output ) );
+		self::assertFileExists( $project . '/vendor-prefixed/acme/legacy/library/AcmeLegacy/Config.php' );
 	}
+
 
 	public function test_the_classmap_skips_paths_excluded_from_it(): void {
 		$autoload = self::read( self::scoped_project() . '/vendor-prefixed/scoper-autoload.php' );

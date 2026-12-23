@@ -134,7 +134,7 @@ final class ScopePhpDependencies {
 		foreach ( $package_manifests as $manifest ) {
 			$package_dir = \dirname( $manifest );
 			$decoded     = Manifest::read( $manifest );
-			$autoload    = isset( $decoded['autoload'] ) && \is_array( $decoded['autoload'] ) ? $decoded['autoload'] : array();
+			$autoload    = (array) ( $decoded['autoload'] ?? array() );
 
 			// A class map over the psr-4, psr-0 and classmap paths serves PEAR-style psr-0 classes too.
 			$paths = self::strings( $autoload['classmap'] ?? array() );
