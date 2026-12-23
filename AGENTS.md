@@ -17,7 +17,7 @@ configs/
 │   └── npm/                    # the manifest and lock of the npm the reusable workflows install a project's packages with, left out likewise
 ├── docs/                       # workflows.md (what each workflow runs), scripts-contract.md (scripts, files, floors) and scoping.md (the scoping contract)
 ├── tests/
-│   ├── Unit/                   # PHPUnit tests that run the real tools
+│   ├── Unit/                   # PHPUnit tests, and node-config.mjs for the Node baselines, that run the real tools
 │   ├── Support/                # traits the unit tests share
 │   └── Fixtures/               # projects and captured tool output the tests use
 ├── phpcs.dist.xml              # self-lint: the production profile minus WordPress-runtime sniffs

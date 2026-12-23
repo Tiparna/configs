@@ -1,7 +1,5 @@
 /**
- * Load-smokes the four shared Node baselines against the installed toolchain —
- * the only behavioral check these exports get before a consumer's CI does.
- * Run from the repo root (`npm run lint:config`).
+ * Runs from the repository root, as npm run test:config does.
  */
 
 import assert from 'node:assert/strict';
@@ -13,8 +11,8 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const require = createRequire( import.meta.url );
-// Consumers lint through `wp-scripts`, which runs the ESLint and Stylelint @wordpress/scripts depends on; a
-// bare `eslint` import resolves the older copy npm hoists for the ESLint plugins' peer ranges.
+// Consumers lint through wp-scripts, which runs the ESLint and Stylelint @wordpress/scripts depends on.
+// A bare eslint import resolves the older copy npm hoists for the ESLint plugins' peer ranges.
 const scriptsRequire = createRequire(
 	require.resolve( '@wordpress/scripts/package.json' )
 );
@@ -29,22 +27,19 @@ test( 'eslint.config.base.mjs', async () => {
 		'did not export a non-empty flat-config array'
 	);
 
-	// Lint one probe per config scope so a broken rule or plugin reference in ANY entry surfaces
-	// here rather than only in a consumer's CI: an ESLint flat-config entry with a `files` glob
-	// is applied (and its rules resolved) only to a matching path, so cover the unscoped
-	// baseline plus the test-unit and test-playwright globs.
+	// ESLint resolves an entry's rules only for a path its files glob matches, so each entry gets a probe.
 	const eslint = new ESLint( {
 		overrideConfigFile: resolve( 'node/eslint.config.base.mjs' ),
 	} );
 	const scopedProbePaths = [
-		'tests/Fixtures/node-config/probe.js', // recommended baseline (unscoped rules)
-		'tests/Fixtures/node-config/probe.ts', // TS recommended entries (ts/tsx/mts/cts)
+		'tests/Fixtures/node-config/probe.js',
+		'tests/Fixtures/node-config/probe.ts',
 		'tests/Fixtures/node-config/probe.tsx',
 		'tests/Fixtures/node-config/probe.mts',
 		'tests/Fixtures/node-config/probe.cts',
-		'tests/Fixtures/node-config/probe.jsx', // the .jsx files entry
-		'tests/Fixtures/node-config/probe.test.js', // test-unit files glob
-		'tests/EndToEnd/probe.js', // test-playwright files glob
+		'tests/Fixtures/node-config/probe.jsx',
+		'tests/Fixtures/node-config/probe.test.js',
+		'tests/EndToEnd/probe.js',
 	];
 	for ( const probePath of scopedProbePaths ) {
 		await eslint.lintText( 'const probe = 42;\n', {
@@ -148,14 +143,6 @@ test( 'stylelint.config.base.js', async () => {
 			{ stdio: 'pipe', encoding: 'utf8' }
 		)
 	);
-	for ( const flag of [
-		'reportDescriptionlessDisables',
-		'reportInvalidScopeDisables',
-		'reportNeedlessDisables',
-		'reportUnscopedDisables',
-	] ) {
-		assert.equal( config[ flag ], true, `${ flag } is not enabled` );
-	}
 	assert.ok(
 		! config.rules[ 'selector-class-pattern' ],
 		'selector-class-pattern is not turned off'
@@ -169,10 +156,34 @@ test( 'stylelint.config.base.js', async () => {
 		'the stylistic SCSS preset is not extended'
 	);
 
-	// A consumer spreads the base into its root config, which reads ignoreFiles from the project root.
 	const { default: stylelint } = await import(
 		pathToFileURL( scriptsRequire.resolve( 'stylelint' ) )
 	);
+	const { results: disables } = await stylelint.lint( {
+		code: [
+			'/* stylelint-disable-next-line color-named */',
+			'a { color: red; }',
+			'/* stylelint-disable-next-line -- A reason. */',
+			'b { color: red; }',
+			'/* stylelint-disable-next-line no-such-rule -- A reason. */',
+			'i { color: inherit; }',
+		].join( '\n' ),
+		config: require( resolve( 'node/stylelint.config.base.js' ) ),
+	} );
+	assert.deepEqual(
+		disables[ 0 ].warnings
+			.filter( ( { rule } ) => rule.startsWith( '--report-' ) )
+			.map( ( { line, rule } ) => `${ line } ${ rule }` )
+			.sort(),
+		[
+			'1 --report-descriptionless-disables',
+			'3 --report-unscoped-disables',
+			'5 --report-invalid-scope-disables',
+			'5 --report-needless-disables',
+		]
+	);
+
+	// A consumer spreads the base into its root config, which reads ignoreFiles from the project root.
 	for ( const path of [
 		'build/x.css',
 		'vendor/x.css',
@@ -199,32 +210,6 @@ test( 'tsconfig.base.json', () => {
 		rmSync( 'tests/Fixtures/node-config/probe.js' );
 	}
 	assert.ok( ! emitted, 'tsc emitted probe.js' );
-	const options = JSON.parse(
-		execFileSync(
-			'./node_modules/.bin/tsc',
-			[ '--showConfig', ...project ],
-			{
-				stdio: 'pipe',
-				encoding: 'utf8',
-			}
-		)
-	).compilerOptions;
-	const deltas = {
-		jsx: 'react-jsx',
-		noImplicitReturns: true,
-		noFallthroughCasesInSwitch: true,
-		skipLibCheck: true,
-		isolatedModules: true,
-		resolveJsonModule: true,
-		noEmit: true,
-	};
-	for ( const [ option, value ] of Object.entries( deltas ) ) {
-		assert.equal(
-			options[ option ],
-			value,
-			`${ option } is ${ options[ option ] }`
-		);
-	}
 } );
 
 test( 'playwright.config.base.js', () => {

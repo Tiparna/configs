@@ -46,7 +46,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/reusable-scripts-styles-lint.yml
     with:
-      scripts: '["lint:scripts", "lint:config"]'
+      scripts: '["lint:scripts", "test:config"]'
 
   # node/npm goes without an audit, because npm bundles its dependencies and only a release of npm can fix an advisory in one.
   supply-chain:

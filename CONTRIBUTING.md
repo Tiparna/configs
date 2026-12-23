@@ -12,7 +12,7 @@ npm install
 composer quality-check
 npm run audit
 npm run lint:scripts
-npm run lint:config
+npm run test:config
 actionlint
 zizmor --config .github/zizmor.yml .github/
 ```
