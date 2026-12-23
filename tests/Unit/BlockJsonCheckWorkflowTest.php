@@ -15,7 +15,6 @@ final class BlockJsonCheckWorkflowTest extends TestCase {
 				'blocks/notice/block.json'     => '{}',
 				'node_modules/acme/block.json' => '{}',
 				'vendor/acme/block.json'       => '{}',
-				'.block-json-tools/node/block-json/block.json' => '{}',
 			)
 		);
 

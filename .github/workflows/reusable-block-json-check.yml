@@ -23,6 +23,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
       # The validator installs from this workflow's own commit of configs, whose lock Dependabot keeps current.
       - name: Check out the block.json tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,21 +38,18 @@ jobs:
           sparse-checkout: node/block-json
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '26'
-
-      - name: Install ajv-cli
-        working-directory: .block-json-tools/node/block-json
-        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the block.json tools
+        run: |
+          # Outside the workspace, the checkout stays out of the project's own checks.
+          mv .block-json-tools "$RUNNER_TEMP/block-json-tools"
+          npm ci --prefix "$RUNNER_TEMP/block-json-tools/node/block-json" --ignore-scripts --no-audit --no-fund
 
       - name: Validate block.json files against the WordPress schema
         working-directory: ${{ inputs.project-path }}
         env:
-          AJV: ${{ github.workspace }}/.block-json-tools/node/block-json/node_modules/.bin/ajv
+          AJV: ${{ runner.temp }}/block-json-tools/node/block-json/node_modules/.bin/ajv
         run: |
-          mapfile -d '' files < <(find . -path ./node_modules -prune -o -path ./vendor -prune -o -path ./.block-json-tools -prune -o -name 'block.json' -print0)
+          mapfile -d '' files < <(find . -path ./node_modules -prune -o -path ./vendor -prune -o -name 'block.json' -print0)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No block.json files found — nothing to validate."
             exit 0
