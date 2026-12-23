@@ -37,8 +37,8 @@ final class GlobalTagVisitor extends NodeVisitorAbstract {
 	 * @param   PhpDocParser $parser PHPStan's PHPDoc parser.
 	 */
 	public function __construct(
-		protected readonly Lexer $lexer,
-		protected readonly PhpDocParser $parser
+		protected Lexer $lexer,
+		protected PhpDocParser $parser
 	) {}
 
 	// endregion
