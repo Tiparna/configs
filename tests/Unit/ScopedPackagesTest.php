@@ -108,6 +108,18 @@ final class ScopedPackagesTest extends TestCase {
 		self::assertSame( array( 'acme/polyfill' ), \array_keys( $directories['dropped'] ) );
 	}
 
+	public function test_a_dropped_package_stays_unscoped_under_a_name_it_replaces(): void {
+		$this->install(
+			array(
+				self::package( 'acme/app', array( 'require' => array( 'acme/upstream' => '*' ) ) ),
+				self::package( 'acme/fork', array( 'replace' => array( 'acme/upstream' => '*' ) ) ),
+			),
+			array()
+		);
+
+		self::assertSame( array( 'acme/app' ), \array_keys( ScopedPackages::resolve( $this->vendor_dir, array( 'acme/app', '!acme/fork' ) )['scoped'] ) );
+	}
+
 	public function test_a_dependency_nothing_installs_replaces_or_provides_fails(): void {
 		$this->install( array( self::package( 'acme/app', array( 'require' => array( 'acme/absent' => '*' ) ) ) ), array() );
 
