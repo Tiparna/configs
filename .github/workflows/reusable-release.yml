@@ -9,7 +9,7 @@ on:
         type: string
         required: true
       project-path:
-        description: 'Path to the project, relative to the repository root, of letters, digits, dots, underscores, hyphens and slashes without a .. segment. Composer and npm install here, so composer.json, requiring tiparna/configs under require-dev, package.json and package-lock.json are required, the npm manifest declaring a Node version and @wordpress/env, whose locked version runs the built-artifact test.'
+        description: 'Path to the project, relative to the repository root, of letters, digits, dots, underscores, hyphens and slashes without a .. segment. Composer and npm install here, so composer.json, package.json and package-lock.json are required, the npm manifest declaring a Node version and @wordpress/env, whose locked version runs the built-artifact test.'
         type: string
         required: false
         default: '.'
@@ -256,25 +256,27 @@ jobs:
           node-version-file: ${{ inputs.project-path }}/package.json
           package-manager-cache: false
 
+      # The release tools install from this workflow's own commit of configs, whose lock Dependabot keeps current.
+      - name: Check out the release tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .release-tools
+          sparse-checkout: php/release
+          persist-credentials: false
+
+      - name: Install the release tools
+        run: |
+          # Outside the workspace, the checkout stays out of the plugin's build and archive.
+          mv .release-tools "$RUNNER_TEMP/release-tools"
+          composer install --working-dir="$RUNNER_TEMP/release-tools/php/release" --no-interaction --no-progress --prefer-dist --ignore-platform-req=php+
+          echo "$RUNNER_TEMP/release-tools/php/release/vendor/bin" >> "$GITHUB_PATH"
+
       # A development install runs the scoping pipeline, and this plain one restores no dependency cache, which another workflow could have written and Composer cannot check without dist checksums.
       - name: Install the development dependencies
         working-directory: ${{ inputs.project-path }}
         run: composer install --no-interaction --no-progress --prefer-dist --ignore-platform-req=php+
-
-      # The WP-CLI commands come from the lock configs keeps current, which reaches a release only through the plugin's own development install.
-      - name: Install the release tools
-        working-directory: ${{ inputs.project-path }}
-        run: |
-          locked="$(composer config vendor-dir)/tiparna/configs/php/release"
-          if [ ! -f "$locked/composer.lock" ]; then
-            echo "::error::$locked/composer.lock is missing. The release installs its WP-CLI commands from tiparna/configs, so the plugin requires it under require-dev."
-            exit 1
-          fi
-          tools="$RUNNER_TEMP/release-tools"
-          mkdir -p "$tools"
-          cp "$locked/composer.json" "$locked/composer.lock" "$tools/"
-          composer install --working-dir="$tools" --no-interaction --no-progress --prefer-dist --ignore-platform-req=php+
-          echo "$tools/vendor/bin" >> "$GITHUB_PATH"
 
       - name: Build the assets
         working-directory: ${{ inputs.project-path }}
@@ -309,118 +311,7 @@ jobs:
         working-directory: ${{ inputs.project-path }}
         run: |
           vendor_dir=$(composer config vendor-dir)
-          VENDOR_DIR="$vendor_dir" php <<'PHP'
-          <?php
-          $entry_file = (string) getenv( 'ENTRY_FILE' );
-          $source     = (string) file_get_contents( $entry_file );
-          $header     = static fn ( string $name ): string => 1 === preg_match( '/^[ \t\/*#@]*' . preg_quote( $name, '/' ) . ':[ \t]*(.*?)[ \t]*$/mi', $source, $match ) ? $match[1] : '';
-          // Three numeric segments, so version_compare() reads 8.5 and 8.5.0 alike.
-          $normalize = static fn ( string $version ): string => implode( '.', array_pad( array_slice( array_map( 'intval', explode( '.', $version ) ), 0, 3 ), 3, 0 ) );
-          // Composer's platform-check reading: the lowest version an alternative admits, and the lowest across alternatives.
-          $lower_bound = static function ( string $constraint ) use ( $normalize ): ?string {
-              $lowest = null;
-              foreach ( preg_split( '/\s*\|\|?\s*/', trim( $constraint ) ) as $alternative ) {
-                  $bound       = '0.0.0';
-                  $alternative = (string) preg_replace( array( '/(?<=[<>=~^!])\s+/', '/\s+-\s+\S+/' ), '', $alternative );
-                  foreach ( preg_split( '/[\s,]+/', $alternative ) as $part ) {
-                      if ( '*' === $part || 1 === preg_match( '/^(?:<|<=|!=)/', $part ) ) {
-                          continue;
-                      }
-
-                      if ( 1 !== preg_match( '/^(?:>=|>|==?|\^|~)?v?(\d+(?:\.\d+)*)(?:\.[*x])?(?:-[a-z]+[.\d]*)?(?:@\w+)?$/i', $part, $match ) ) {
-                          return null;
-                      }
-
-                      if ( version_compare( $normalize( $match[1] ), $bound, '>' ) ) {
-                          $bound = $normalize( $match[1] );
-                      }
-                  }
-
-                  if ( is_null( $lowest ) || version_compare( $bound, $lowest, '<' ) ) {
-                      $lowest = $bound;
-                  }
-              }
-
-              return $lowest;
-          };
-
-          // The project's own manifest states the floor of the plugin's code, and scoped packages ship from vendor-prefixed/ although Composer counts them as development packages.
-          $packages = array();
-          $project  = json_decode( (string) file_get_contents( 'composer.json' ), true );
-          if ( is_array( $project ) ) {
-              $packages[] = $project;
-          }
-
-          $installed_file = getenv( 'VENDOR_DIR' ) . '/composer/installed.json';
-          if ( is_file( $installed_file ) ) {
-              $installed = json_decode( (string) file_get_contents( $installed_file ), true );
-              foreach ( $installed['packages'] ?? array() as $package ) {
-                  if ( ! in_array( $package['name'], $installed['dev-package-names'] ?? array(), true ) ) {
-                      $packages[] = $package;
-                  }
-              }
-          }
-
-          foreach ( glob( 'vendor-prefixed/*/*/composer.json' ) ?: array() as $manifest ) {
-              $packages[] = json_decode( (string) file_get_contents( $manifest ), true );
-          }
-
-          $errors  = array();
-          $floors  = array(
-              'Requires PHP'         => array(),
-              'Requires at least'    => array(),
-              'WC requires at least' => array(),
-          );
-          $plugins = array();
-          foreach ( $packages as $package ) {
-              $name = $package['name'] ?? '(unnamed)';
-              if ( is_string( $package['require']['php'] ?? null ) ) {
-                  $bound = $lower_bound( $package['require']['php'] );
-                  if ( is_null( $bound ) ) {
-                      $errors[] = "Cannot read the PHP constraint '{$package['require']['php']}' of $name.";
-                  } else {
-                      $floors['Requires PHP'][ $name ] = $bound;
-                  }
-              }
-
-              if ( is_string( $package['extra']['requires-wp'] ?? null ) ) {
-                  $floors['Requires at least'][ $name ] = $normalize( $package['extra']['requires-wp'] );
-              }
-
-              if ( is_string( $package['extra']['requires-wc'] ?? null ) ) {
-                  $floors['WC requires at least'][ $name ] = $normalize( $package['extra']['requires-wc'] );
-              }
-
-              foreach ( (array) ( $package['extra']['requires-plugins'] ?? array() ) as $slug ) {
-                  $plugins[ (string) $slug ][] = $name;
-              }
-          }
-
-          foreach ( $floors as $header_name => $bounds ) {
-              $declared = $header( $header_name );
-              $needs    = array();
-              foreach ( $bounds as $package => $bound ) {
-                  if ( version_compare( $bound, $normalize( $declared ), '>' ) ) {
-                      $needs[] = "$package ($bound)";
-                  }
-              }
-
-              if ( array() !== $needs ) {
-                  $errors[] = "$entry_file $header_name '$declared' is below what shipped packages require: " . implode( ', ', $needs ) . '.';
-              }
-          }
-
-          $declared_plugins = array_map( 'trim', explode( ',', $header( 'Requires Plugins' ) ) );
-          foreach ( array_diff_key( $plugins, array_flip( $declared_plugins ) ) as $slug => $names ) {
-              $errors[] = "$entry_file Requires Plugins lacks '$slug', which " . implode( ', ', $names ) . ' requires.';
-          }
-
-          foreach ( $errors as $error ) {
-              echo "::error::$error\n";
-          }
-
-          exit( array() === $errors ? 0 : 1 );
-          PHP
+          VENDOR_DIR="$vendor_dir" php "$RUNNER_TEMP/release-tools/php/release/verify-headers.php"
 
       - name: Create the plugin archive
         working-directory: ${{ inputs.project-path }}

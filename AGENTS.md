@@ -11,7 +11,7 @@ configs/
 │   ├── php-scoper/             # scoper-base.inc.php and per-library recipes/<vendor>/<package>.inc.php
 │   ├── composer/               # the dependency-scoping pipeline behind ScopePhpDependencies::postAutoloadDump
 │   ├── phpstan/                # GlobalTagVisitor, which the PHPStan profile registers
-│   └── release/                # the manifest and lock of the WP-CLI commands reusable-release.yml installs, which Dependabot keeps current
+│   └── release/                # the header check reusable-release.yml runs, and the manifest and lock of the packages it installs
 ├── node/                       # tsconfig, ESLint, Stylelint and Playwright baselines
 │   └── block-json/             # the manifest and lock of the ajv-cli reusable-block-json-check.yml installs, which the npm package leaves out
 ├── docs/                       # workflows.md (what each workflow runs), scripts-contract.md (scripts, files, floors) and scoping.md (the scoping contract)

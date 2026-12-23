@@ -147,6 +147,7 @@ trait RunsWorkflowStepsTrait {
 			'output'  => $output,
 			'outputs' => $pairs['outputs'],
 			'env'     => $pairs['env'],
+			'path'    => \file( $this->work_dir . '/github-path', \FILE_IGNORE_NEW_LINES ) ?: array(),
 		);
 	}
 }

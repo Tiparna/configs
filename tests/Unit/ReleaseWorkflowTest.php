@@ -228,11 +228,18 @@ final class ReleaseWorkflowTest extends TestCase {
 			'constraint-forms-composer-reads'           => array(
 				array( 'Requires PHP' => '7.4' ),
 				array(
-					'acme/range'   => array( 'require' => array( 'php' => '7.4 - 8.3' ) ),
-					'acme/preview' => array( 'require' => array( 'php' => '>=7.2.0-dev' ) ),
+					'acme/range'     => array( 'require' => array( 'php' => '7.4 - 8.3' ) ),
+					'acme/preview'   => array( 'require' => array( 'php' => '>=7.2.0-dev' ) ),
+					'acme/candidate' => array( 'require' => array( 'php' => '>=7.3.0RC1' ) ),
 				),
 				0,
 				'',
+			),
+			'constraint-composer-cannot-read'           => array(
+				array( 'Requires PHP' => '8.5' ),
+				array( 'acme/broken' => array( 'require' => array( 'php' => 'eight' ) ) ),
+				1,
+				"Cannot read the PHP constraint 'eight' of acme/broken.",
 			),
 			'php-header-below-a-vendor-package'         => array(
 				array( 'Requires PHP' => '7.1' ),
@@ -271,6 +278,8 @@ final class ReleaseWorkflowTest extends TestCase {
 
 		$this->write_project( $files );
 
+		$this->write_release_tools();
+
 		$result = $this->run_build_step( 'Verify the headers cover the shipped packages', array() );
 
 		self::assertSame( $expected_status, $result['status'], $result['output'] );
@@ -305,6 +314,8 @@ final class ReleaseWorkflowTest extends TestCase {
 			)
 		);
 
+		$this->write_release_tools();
+
 		$result = $this->run_build_step( 'Verify the headers cover the shipped packages', array() );
 
 		self::assertSame( 1, $result['status'], $result['output'] );
@@ -331,6 +342,8 @@ final class ReleaseWorkflowTest extends TestCase {
 				),
 			)
 		);
+
+		$this->write_release_tools();
 
 		$result = $this->run_build_step( 'Verify the headers cover the shipped packages', array() );
 
@@ -730,33 +743,19 @@ final class ReleaseWorkflowTest extends TestCase {
 		self::assertSame( $expected_status, $result['status'], $result['output'] );
 	}
 
-	public function test_the_release_tools_install_from_the_lock_in_the_plugin_s_configs(): void {
-		$this->write_project(
-			array(
-				'vendor/tiparna/configs/php/release/composer.json' => '{"require": {"wp-cli/wp-cli": "^3.0"}}',
-				'vendor/tiparna/configs/php/release/composer.lock' => '{"packages": []}',
-			)
-		);
-		$this->write_fake_composer();
+	public function test_the_release_tools_install_from_their_lock_outside_the_workspace(): void {
+		$this->write_project( array( '.release-tools/php/release/composer.lock' => '{"packages": []}' ) );
+		$this->write_executable( 'bin/composer', "#!/usr/bin/env bash\necho \"\$*\" >> \"\$HOME/composer-calls\"\n" );
 		\mkdir( $this->work_dir . '/runner-temp' );
 
-		$result = $this->run_build_step( 'Install the release tools', $this->release_tools_env() );
+		$result = $this->run_build_step( 'Install the release tools', array() );
 
 		self::assertSame( 0, $result['status'], $result['output'] );
-		$tools = $this->work_dir . '/runner-temp/release-tools';
-		self::assertSame( array( "composer install --working-dir=$tools --no-interaction --no-progress --prefer-dist --ignore-platform-req=php+" ), \file( $this->work_dir . '/calls', \FILE_IGNORE_NEW_LINES ) );
-		self::assertFileEquals( $this->work_dir . '/project/vendor/tiparna/configs/php/release/composer.lock', "$tools/composer.lock" );
-		self::assertSame( "$tools/vendor/bin\n", \file_get_contents( $this->work_dir . '/github-path' ) );
-	}
-
-	public function test_a_plugin_that_does_not_require_configs_gets_no_release_tools(): void {
-		$this->write_fake_composer();
-
-		$result = $this->run_build_step( 'Install the release tools', $this->release_tools_env() );
-
-		self::assertSame( 1, $result['status'], $result['output'] );
-		self::assertMatchesRegularExpression( '/^::error::.*tiparna\/configs.*require-dev/m', $result['output'] );
-		self::assertFileDoesNotExist( $this->work_dir . '/calls' );
+		$tools = $this->work_dir . '/runner-temp/release-tools/php/release';
+		self::assertSame( "install --working-dir=$tools --no-interaction --no-progress --prefer-dist --ignore-platform-req=php+\n", \file_get_contents( $this->work_dir . '/composer-calls' ) );
+		self::assertFileExists( "$tools/composer.lock" );
+		self::assertDirectoryDoesNotExist( $this->work_dir . '/project/.release-tools' );
+		self::assertSame( array( "$tools/vendor/bin" ), $result['path'] );
 	}
 
 	public static function provide_wp_env_config_files(): array {
@@ -940,13 +939,11 @@ final class ReleaseWorkflowTest extends TestCase {
 		);
 	}
 
-	// Answers `composer config vendor-dir` as Composer's default does, and records every other call.
-	protected function write_fake_composer(): void {
-		$this->write_executable( 'bin/composer', "#!/usr/bin/env bash\nif [ \"\$1\" = config ]; then echo vendor; exit 0; fi\necho \"composer \$*\" >> \"\$HOME/calls\"\n" );
-	}
-
-	protected function release_tools_env(): array {
-		return array( 'RUNNER_TEMP' => $this->work_dir . '/runner-temp' );
+	protected function write_release_tools(): void {
+		$tools = $this->work_dir . '/runner-temp/release-tools/php/release';
+		\mkdir( "$tools/vendor", 0777, true );
+		\copy( __DIR__ . '/../../php/release/verify-headers.php', "$tools/verify-headers.php" );
+		\file_put_contents( "$tools/vendor/autoload.php", '<?php require ' . \var_export( __DIR__ . '/../../vendor/autoload.php', true ) . ';' );
 	}
 
 	protected function run_build_step( string $name, array $env ): array {
@@ -957,6 +954,7 @@ final class ReleaseWorkflowTest extends TestCase {
 			$env + array(
 				'PLUGIN_SLUG' => 'acme-plugin',
 				'ENTRY_FILE'  => 'main.php',
+				'RUNNER_TEMP' => $this->work_dir . '/runner-temp',
 			)
 		);
 	}
