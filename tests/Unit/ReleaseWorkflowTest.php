@@ -761,7 +761,7 @@ final class ReleaseWorkflowTest extends TestCase {
 	public static function provide_wp_env_config_files(): array {
 		return array(
 			'default-config' => array( '', 'start' ),
-			'named-config'   => array( '.wp-env.tests.json', '--config .wp-env.tests.json start' ),
+			'named-config'   => array( '.wp-env.tests.json', 'start --config .wp-env.tests.json' ),
 		);
 	}
 
@@ -837,29 +837,25 @@ final class ReleaseWorkflowTest extends TestCase {
 		self::assertJsonStringEqualsJsonString( (string) \json_encode( $expected ), (string) \file_get_contents( $this->work_dir . '/project/' . \substr( $config, 0, -5 ) . '.override.json' ) );
 	}
 
-	public static function provide_wp_env_ports(): array {
-		return array(
-			'development-port'          => array( '{ "port": 8811, "env": { "development": { "port": 8822 } } }', null, '8822' ),
-			'root-port'                 => array( '{ "port": 8811 }', null, '8811' ),
-			'no-port'                   => array( '{}', null, '8888' ),
-			'override-development-port' => array( '{ "port": 8811 }', '{ "env": { "development": { "port": 8833 } } }', '8833' ),
-			'override-root-port'        => array( '{ "port": 8811 }', '{ "port": 8844 }', '8844' ),
-		);
+	public function test_the_site_is_requested_at_the_url_wp_env_reports(): void {
+		$this->write_executable( 'project/node_modules/.bin/wp-env', "#!/usr/bin/env bash\necho \"\$*\" > wp-env-arguments\necho '{\"status\": \"running\", \"urls\": {\"development\": \"http://localhost:8822\"}}'\n" );
+		$this->stub_curl( '', '' );
+
+		$result = $this->run_step( 'reusable-release.yml', 'test', 'Assert the site serves', array( 'WP_ENV_CONFIG_FILE' => '.wp-env.tests.json' ) );
+
+		self::assertSame( 0, $result['status'], $result['output'] );
+		self::assertSame( "status --json --config .wp-env.tests.json\n", \file_get_contents( $this->work_dir . '/project/wp-env-arguments' ) );
+		self::assertStringEndsWith( ' http://localhost:8822', $this->curl_calls()[0] ?? '' );
 	}
 
-	#[DataProvider( 'provide_wp_env_ports' )]
-	public function test_the_site_is_requested_on_the_effective_development_port( string $config, ?string $override, string $port ): void {
-		$this->write_project( array( '.wp-env.json' => $config ) );
-		if ( ! \is_null( $override ) ) {
-			$this->write_project( array( '.wp-env.override.json' => $override ) );
-		}
-
-		$this->write_executable( 'bin/curl', "#!/usr/bin/env bash\nprintf '%s\\n' \"\$@\" > \"\$HOME/curl-arguments\"\n" );
+	public function test_a_site_that_does_not_run_fails_the_release(): void {
+		$this->write_executable( 'project/node_modules/.bin/wp-env', "#!/usr/bin/env bash\necho '{\"status\": \"uninitialized\"}'\n" );
+		$this->stub_curl( '', '' );
 
 		$result = $this->run_step( 'reusable-release.yml', 'test', 'Assert the site serves', array( 'WP_ENV_CONFIG_FILE' => '' ) );
 
-		self::assertSame( 0, $result['status'], $result['output'] );
-		self::assertContains( "http://localhost:$port/", \file( $this->work_dir . '/curl-arguments', \FILE_IGNORE_NEW_LINES ) ?: array() );
+		self::assertSame( 1, $result['status'], $result['output'] );
+		self::assertStringContainsString( '::error::wp-env reports no URL', $result['output'] );
 	}
 
 	public static function provide_activations(): array {

@@ -147,11 +147,7 @@ jobs:
         env:
           WP_ENV_CONFIG_FILE: ${{ inputs.wp-env-config-file }}
         run: |
-          args=()
-          if [ -n "$WP_ENV_CONFIG_FILE" ]; then
-            args+=(--config "$WP_ENV_CONFIG_FILE")
-          fi
-          ./node_modules/.bin/wp-env start "${args[@]}"
+          ./node_modules/.bin/wp-env start ${WP_ENV_CONFIG_FILE:+--config "$WP_ENV_CONFIG_FILE"}
 
       - name: Run the Playwright tests
         working-directory: ${{ inputs.project-path }}
@@ -178,8 +174,4 @@ jobs:
         run: |
           # Teardown runs on failure too, including a failure that happened before the binary existed.
           [ -x ./node_modules/.bin/wp-env ] || exit 0
-          args=()
-          if [ -n "$WP_ENV_CONFIG_FILE" ]; then
-            args+=(--config "$WP_ENV_CONFIG_FILE")
-          fi
-          ./node_modules/.bin/wp-env stop "${args[@]}"
+          ./node_modules/.bin/wp-env stop ${WP_ENV_CONFIG_FILE:+--config "$WP_ENV_CONFIG_FILE"}

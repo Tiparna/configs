@@ -526,11 +526,7 @@ jobs:
       - name: Start wp-env
         working-directory: ${{ inputs.project-path }}
         run: |
-          args=()
-          if [ -n "$WP_ENV_CONFIG_FILE" ]; then
-            args+=(--config "$WP_ENV_CONFIG_FILE")
-          fi
-          ./node_modules/.bin/wp-env "${args[@]}" start
+          ./node_modules/.bin/wp-env start ${WP_ENV_CONFIG_FILE:+--config "$WP_ENV_CONFIG_FILE"}
 
       - name: Activate the built artifact
         working-directory: ${{ inputs.project-path }}
@@ -539,11 +535,7 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           target="wp-content/plugins/$PLUGIN_SLUG"
-          args=()
-          if [ -n "$WP_ENV_CONFIG_FILE" ]; then
-            args+=(--config "$WP_ENV_CONFIG_FILE")
-          fi
-          run_cli() { ./node_modules/.bin/wp-env "${args[@]}" run cli "$@"; }
+          run_cli() { ./node_modules/.bin/wp-env ${WP_ENV_CONFIG_FILE:+--config "$WP_ENV_CONFIG_FILE"} run cli "$@"; }
           if [ "$REQUIRES_SCOPED" = "true" ]; then
             run_cli test -f "$target/vendor-prefixed/scoper-autoload.php"
           fi
@@ -564,13 +556,8 @@ jobs:
         working-directory: ${{ inputs.project-path }}
         run: |
           # A boot-path fatal that survives activation surfaces on the next request.
-          config="${WP_ENV_CONFIG_FILE:-.wp-env.json}"
-          files=("$config")
-          if [ -f "${config%.json}.override.json" ]; then
-            files+=("${config%.json}.override.json")
-          fi
-          port=$(jq -r -s 'reduce .[] as $file ({}; . * $file) | .env.development.port // .port // 8888' "${files[@]}")
-          curl --fail --silent --show-error --output /dev/null "http://localhost:${port}/"
+          url=$(./node_modules/.bin/wp-env status --json ${WP_ENV_CONFIG_FILE:+--config "$WP_ENV_CONFIG_FILE"} | jq -er '.urls.development') || { echo "::error::wp-env reports no URL for the development site, which takes wp-env 11 or newer and a running site."; exit 1; }
+          curl --fail --silent --show-error --output /dev/null "$url"
 
       - name: Run the E2E tests against the built artifact
         working-directory: ${{ inputs.project-path }}
@@ -579,6 +566,14 @@ jobs:
             npx --no-install playwright install --with-deps chromium
           fi
           npm run test:e2e --if-present
+
+      - name: Stop wp-env
+        if: always()
+        working-directory: ${{ inputs.project-path }}
+        run: |
+          # Teardown runs on failure too, including a failure that happened before the binary existed.
+          [ -x ./node_modules/.bin/wp-env ] || exit 0
+          ./node_modules/.bin/wp-env stop ${WP_ENV_CONFIG_FILE:+--config "$WP_ENV_CONFIG_FILE"}
 
   provenance:
     name: Verify the release provenance
