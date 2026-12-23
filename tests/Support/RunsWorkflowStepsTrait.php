@@ -133,7 +133,7 @@ trait RunsWorkflowStepsTrait {
 			while ( array() !== $lines ) {
 				$line = \array_shift( $lines );
 
-				// GitHub Actions reads `name<<delimiter` as a value spanning the lines up to the delimiter.
+				// GitHub Actions reads name<<delimiter as a value spanning the lines up to the delimiter.
 				if ( 1 === \preg_match( '/^([^=]+)<<(.+)$/', $line, $match ) ) {
 					$length = \array_search( $match[2], $lines, true );
 					self::assertIsInt( $length, "The $key value '$match[1]' has no closing delimiter." );

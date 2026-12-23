@@ -1,7 +1,7 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig",
 	"compilerOptions": {
-		// Assumes TypeScript 6+ defaults (strict, ES2022 modules, bundler resolution, floating latest target); only deltas live here.
+		// The options that differ from TypeScript 6's defaults.
 		"jsx": "react-jsx",
 
 		"noImplicitReturns": true,
@@ -9,7 +9,7 @@
 
 		"skipLibCheck": true,
 		"isolatedModules": true,
-		"resolveJsonModule": true,
+		"resolveJsonModule": true, // On by default only under some module settings.
 
 		"noEmit": true
 	}

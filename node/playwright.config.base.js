@@ -1,5 +1,5 @@
 /**
- * Spread nested keys (`use`, `webServer`, `projects`) individually when overriding the returned config.
+ * Spread nested keys (use, webServer, projects) individually when overriding the returned config.
  */
 
 module.exports = ( { port } ) => {

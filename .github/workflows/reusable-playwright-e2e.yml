@@ -13,7 +13,7 @@ on:
         type: string
         required: true
       php-version:
-        description: 'PHP version for Composer and any suite outside wp-env, and for the site in wp-env when its config and override file pin no phpVersion.'
+        description: 'PHP version for Composer, and for the site in wp-env when its config and override file pin no phpVersion.'
         type: string
         required: false
         default: '8.5'
@@ -144,7 +144,7 @@ jobs:
         working-directory: ${{ inputs.project-path }}
         run: npx --no-install playwright install --with-deps chromium
 
-      # Since wp-env applies WP_ENV_PHP_VERSION over a config's phpVersion, a pinned site keeps its PHP while Composer and the suite run on php-version.
+      # Since wp-env applies WP_ENV_PHP_VERSION over a config's phpVersion, a pinned site keeps its PHP while Composer runs on php-version.
       - name: Resolve the site's PHP
         working-directory: ${{ inputs.project-path }}
         env:

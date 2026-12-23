@@ -56,7 +56,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          # The code-scanning alerts endpoint answers 403 naming Advanced Security or Code Security exactly where the SARIF upload would fail, and 404 naming no analysis where code scanning is on but empty; any other answer reads as unavailable, which only skips the upload.
+          # The code-scanning alerts endpoint answers 403 naming Advanced Security or Code Security exactly where the SARIF upload would fail, and 404 naming no analysis where code scanning is on but empty. Any other answer reads as unavailable, which only skips the upload.
           probe_body="${RUNNER_TEMP}/ghas-probe.json"
           http_code=$(curl -s --retry 2 --retry-all-errors --retry-delay 5 --max-time 15 -o "$probe_body" -w '%{http_code}' \
             -H "Authorization: Bearer ${GH_TOKEN}" \

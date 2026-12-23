@@ -1,5 +1,5 @@
 /**
- * Shared flat ESLint baseline for WordPress projects; append project overrides after this array.
+ * Shared flat ESLint baseline for WordPress projects, whose overrides follow this array.
  */
 
 import wordpress from '@wordpress/eslint-plugin';

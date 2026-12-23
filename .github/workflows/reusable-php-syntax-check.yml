@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 30
     permissions: {}
     steps:
-      # An empty JSON array expands to zero matrix jobs that report success, silently skipping the syntax check.
+      # GitHub fails a run over an empty matrix, and this check names the input that is empty.
       - name: Reject an empty php-versions array
         env:
           PHP_VERSIONS: ${{ inputs.php-versions }}
