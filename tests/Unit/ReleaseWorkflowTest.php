@@ -431,7 +431,23 @@ final class ReleaseWorkflowTest extends TestCase {
 	#[DataProvider( 'provide_provenance_runs' )]
 	public function test_a_release_needs_a_successful_push_run_of_every_required_workflow( string $required, ?array $runs, int $expected_status, string $named ): void {
 		// Like the runs API, the stub answers only the runs of the head_sha it is asked for, and it filters them through the step's own --jq.
-		$this->write_executable( 'bin/gh', "#!/usr/bin/env bash\nprintf '%s\\n' \"\$@\" > \"\$HOME/gh-arguments\"\nif [ ! -f \"\$HOME/runs.json\" ]; then exit 1; fi\nwhile [ \$# -gt 0 ]; do\n\tcase \"\$1\" in\n\t\t--raw-field) case \"\$2\" in head_sha=*) sha=\"\${2#head_sha=}\" ;; esac; shift 2 ;;\n\t\t--jq) filter=\"\$2\"; shift 2 ;;\n\t\t*) shift ;;\n\tesac\ndone\njq --arg sha \"\$sha\" '.workflow_runs |= map( select( .head_sha == \$sha ) )' \"\$HOME/runs.json\" | jq -r \"\$filter\"\n" );
+		$script = <<<'BASH'
+			#!/usr/bin/env bash
+			printf '%s\n' "$@" > "$HOME/gh-arguments"
+			if [ ! -f "$HOME/runs.json" ]; then exit 1; fi
+			while [ $# -gt 0 ]; do
+				case "$1" in
+					--raw-field)
+						case "$2" in head_sha=*) sha="${2#head_sha=}" ;; esac
+						shift 2
+						;;
+					--jq) filter="$2"; shift 2 ;;
+					*) shift ;;
+				esac
+			done
+			jq --arg sha "$sha" '.workflow_runs |= map( select( .head_sha == $sha ) )' "$HOME/runs.json" | jq -r "$filter"
+			BASH;
+		$this->write_executable( 'bin/gh', $script );
 		if ( ! \is_null( $runs ) ) {
 			\file_put_contents( $this->work_dir . '/runs.json', (string) \json_encode( array( 'workflow_runs' => $runs ) ) );
 		}
@@ -861,9 +877,28 @@ final class ReleaseWorkflowTest extends TestCase {
 	#[DataProvider( 'provide_activations' )]
 	public function test_only_the_built_artifact_at_the_built_version_activates( array $mounted, string $requires_scoped, string $expected_version, int $expected_status, string $named ): void {
 		$this->write_project( \array_fill_keys( \array_map( static fn ( string $file ): string => "wp-content/plugins/acme-plugin/$file", $mounted ), '' ) );
-		// Like wp-env's own `run`, the stub consumes the first `--` and appends the arguments after it to the command.
-		$this->write_executable( 'project/node_modules/.bin/wp-env', "#!/usr/bin/env bash\nuntil [ \"\$1\" = run ]; do shift; done\nshift 2\ncommand=()\nfor argument in \"\$@\"; do\n\tif [ -z \"\$dashed\" ] && [ \"\$argument\" = -- ]; then dashed=1; continue; fi\n\tcommand+=( \"\$argument\" )\ndone\nexec \"\${command[@]}\"\n" );
-		$this->write_executable( 'bin/wp', "#!/usr/bin/env bash\ncase \"\$*\" in\n\t'plugin activate acme-plugin') ;;\n\t'plugin get acme-plugin --field=version') echo 1.2.3 ;;\n\t*) echo \"Error: The '\$3' plugin could not be found.\" >&2; exit 1 ;;\nesac\n" );
+		// Like wp-env's own run, the stub consumes the first -- and appends the arguments after it to the command.
+		$wp_env = <<<'BASH'
+			#!/usr/bin/env bash
+			until [ "$1" = run ]; do shift; done
+			shift 2
+			command=()
+			for argument in "$@"; do
+				if [ -z "$dashed" ] && [ "$argument" = -- ]; then dashed=1; continue; fi
+				command+=( "$argument" )
+			done
+			exec "${command[@]}"
+			BASH;
+		$this->write_executable( 'project/node_modules/.bin/wp-env', $wp_env );
+		$wp = <<<'BASH'
+			#!/usr/bin/env bash
+			case "$*" in
+				'plugin activate acme-plugin') ;;
+				'plugin get acme-plugin --field=version') echo 1.2.3 ;;
+				*) echo "Error: The '$3' plugin could not be found." >&2; exit 1 ;;
+			esac
+			BASH;
+		$this->write_executable( 'bin/wp', $wp );
 
 		$result = $this->run_step(
 			'reusable-release.yml',

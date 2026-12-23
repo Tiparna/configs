@@ -43,7 +43,20 @@ trait RunsWorkflowStepsTrait {
 	}
 
 	protected function stub_curl( string $http_code, string $body ): void {
-		$this->write_executable( 'bin/curl', "#!/usr/bin/env bash\necho \"\$*\" >> \"\$HOME/curl-calls\"\nwhile [ \$# -gt 0 ]; do\n\tcase \"\$1\" in\n\t\t-o) printf '%s' " . \escapeshellarg( $body ) . " > \"\$2\"; shift 2 ;;\n\t\t*) shift ;;\n\tesac\ndone\nprintf '%s' " . \escapeshellarg( $http_code ) . "\n" );
+		\file_put_contents( $this->work_dir . '/curl-code', $http_code );
+		\file_put_contents( $this->work_dir . '/curl-body', $body );
+		$script = <<<'BASH'
+			#!/usr/bin/env bash
+			echo "$*" >> "$HOME/curl-calls"
+			while [ $# -gt 0 ]; do
+				case "$1" in
+					-o) cp "$HOME/curl-body" "$2"; shift 2 ;;
+					*) shift ;;
+				esac
+			done
+			cat "$HOME/curl-code"
+			BASH;
+		$this->write_executable( 'bin/curl', $script );
 	}
 
 	protected function curl_calls(): array {
