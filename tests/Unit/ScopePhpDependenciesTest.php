@@ -28,6 +28,8 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 	protected const string SECTION = '/acme/commerce/src/SettingsSection.php';
 
+	protected const string SECTION_RETURN = 'return \__(';
+
 	protected static array $projects = array();
 
 	protected static ?string $scoped_project = null;
@@ -197,8 +199,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 	#[DataProvider( 'provide_functions_the_run_leaves_global' )]
 	public function test_scope_run_passes_the_check_php_scoper_adds_to_a_guard_of_a_global_function( string $function, string $prefixed_copy ): void {
 		$project = self::make_project( array( 'acme/commerce' ) );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\tif ( ! \\function_exists( '$function' ) ) {\n\t\t\treturn '';\n\t\t}\n\t\treturn \\__(", self::read( $section ) ) );
+		self::add_to_section( $project, "if ( ! \\function_exists( '$function' ) ) { return ''; }" );
 
 		ScopePhpDependencies::scope( $project );
 
@@ -220,9 +221,8 @@ final class ScopePhpDependenciesTest extends TestCase {
 	#[DataProvider( 'provide_exclusions_a_project_adds' )]
 	public function test_scope_run_passes_the_check_php_scoper_adds_to_a_guard_of_a_function_the_project_excludes( string $exclusion, string $function ): void {
 		$project = self::make_project( array( 'acme/commerce' ) );
-		\file_put_contents( $project . '/scoper.inc.php', \str_replace( 'return ( require', '$config = ( require', self::read( $project . '/scoper.inc.php' ) ) . "\$config['exclude-functions'][] = '$exclusion';\n\nreturn \$config;\n" );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\tif ( ! \\function_exists( '$function' ) ) {\n\t\t\treturn '';\n\t\t}\n\t\treturn \\__(", self::read( $section ) ) );
+		self::extend_config( $project, "\$config['exclude-functions'][] = '$exclusion';" );
+		self::add_to_section( $project, "if ( ! \\function_exists( '$function' ) ) { return ''; }" );
 
 		ScopePhpDependencies::scope( $project );
 
@@ -241,9 +241,8 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 	public function test_scope_run_checks_its_own_prefix_whatever_variables_the_config_sets(): void {
 		$project = self::make_project( array( 'acme/commerce' ) );
-		\file_put_contents( $project . '/scoper.inc.php', \str_replace( 'return ( require', "\$prefix = 'Unrelated';\n\nreturn ( require", self::read( $project . '/scoper.inc.php' ) ) );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\t\\wc_get_future_feature();\n\t\treturn \\__(", self::read( $section ) ) );
+		self::extend_config( $project, "\$prefix = 'Unrelated';" );
+		self::add_to_section( $project, '\wc_get_future_feature();' );
 
 		$this->expectException( \RuntimeException::class );
 		$this->expectExceptionMessageIsOrContains( 'Acme\Scoped\wc_get_future_feature' );
@@ -284,7 +283,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 	public function test_a_php_scoper_run_that_dies_leaves_no_partial_build(): void {
 		$project = self::make_project( array( 'acme/commerce' ) );
-		\file_put_contents( $project . '/scoper.inc.php', \str_replace( 'return ( require', '$config = ( require', self::read( $project . '/scoper.inc.php' ) ) . "\$config['patchers'][] = static function ( string \$file_path, string \$prefix, string \$contents ): string {\n\tif ( str_ends_with( \$file_path, 'SettingsSection.php' ) ) {\n\t\texit( 1 );\n\t}\n\n\treturn \$contents;\n};\n\nreturn \$config;\n" );
+		self::extend_config( $project, "\$config['patchers'][] = static fn ( string \$file_path, string \$prefix, string \$contents ): string => str_ends_with( \$file_path, 'SettingsSection.php' ) ? exit( 1 ) : \$contents;" );
 
 		try {
 			ScopePhpDependencies::scope( $project );
@@ -296,22 +295,6 @@ final class ScopePhpDependenciesTest extends TestCase {
 		self::assertDirectoryDoesNotExist( $project . '/vendor-prefixed.tmp' );
 	}
 
-	public function test_a_failed_scope_run_keeps_the_previous_build(): void {
-		$project = self::make_project( array( 'acme/commerce' ) );
-		ScopePhpDependencies::scope( $project );
-		$autoload = self::read( $project . '/vendor-prefixed/scoper-autoload.php' );
-		\file_put_contents( $project . '/composer.json', \str_replace( '"text-domain": "acme-text-domain"', '"text-domain": ""', self::read( $project . '/composer.json' ) ) );
-
-		try {
-			ScopePhpDependencies::scope( $project );
-			self::fail( 'The scope run did not fail.' );
-		} catch ( \RuntimeException $exception ) {
-			self::assertStringContainsString( 'extra.text-domain', $exception->getMessage() );
-		}
-
-		self::assertSame( $autoload, self::read( $project . '/vendor-prefixed/scoper-autoload.php' ) );
-		self::assertContains( 'acme/commerce', self::package_dirs( $project . '/vendor-prefixed' ) );
-	}
 
 	#[DataProvider( 'provide_missing_stubs' )]
 	public function test_scope_run_fails_when_declared_stubs_are_missing( string $manifest, string $search, string $replace, string $absent ): void {
@@ -333,10 +316,9 @@ final class ScopePhpDependenciesTest extends TestCase {
 	}
 
 	#[DataProvider( 'provide_undeclared_prefixed_names' )]
-	public function test_scope_run_fails_on_a_prefixed_name_the_scoped_code_does_not_declare( string $search, string $replace, string $name ): void {
+	public function test_scope_run_fails_on_a_prefixed_name_the_scoped_code_does_not_declare( string $code, string $name, string $before = self::SECTION_RETURN ): void {
 		$project = self::make_project( array( 'acme/commerce' ) );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( $search, $replace, self::read( $section ) ) );
+		self::add_to_section( $project, $code, $before );
 
 		try {
 			ScopePhpDependencies::scope( $project );
@@ -350,24 +332,24 @@ final class ScopePhpDependenciesTest extends TestCase {
 	}
 
 	public static function provide_undeclared_prefixed_names(): array {
-		$return = "\t\treturn \\__(";
+		$import = 'use Psr\Log\LoggerInterface;';
 		return array(
-			'function-newer-than-the-stubs'   => array( $return, "\t\t\\wc_get_future_feature();\n" . $return, 'Acme\Scoped\wc_get_future_feature' ),
-			'class-string-newer-than-stubs'   => array( $return, "\t\t\\class_exists( 'WC_Future_Feature' );\n" . $return, 'Acme\Scoped\WC_Future_Feature' ),
-			'namespace-import-of-a-host'      => array( 'use Psr\Log\LoggerInterface;', "use Psr\\Log\\LoggerInterface;\nuse Automattic\\WooCommerce\\Future\\Feature;", 'Acme\Scoped\Automattic\WooCommerce\Future\Feature' ),
-			'escape-sequence-taken-for-class' => array( "\t// region METHODS", "\t// region METHODS\n\n\tpublic string \$line_break = '\\\\r\\\\n';", 'Acme\Scoped\r\n' ),
-			'code-in-a-php-nowdoc'            => array( $return, "\t\t\$code = <<<'PHP'\n\t\t\t<?php \\wc_get_future_feature();\n\t\t\tPHP;\n" . $return, 'Acme\Scoped\wc_get_future_feature' ),
-			'group-use-of-a-host'             => array( 'use Psr\Log\LoggerInterface;', "use Psr\\Log\\LoggerInterface;\nuse Automattic\\WooCommerce\\Future\\{Feature};", 'Acme\Scoped\Automattic\WooCommerce\Future\Feature' ),
-			'guard-newer-than-the-stubs'      => array( $return, "\t\tif ( ! \\function_exists( 'wc_get_future_feature' ) ) {\n\t\t\treturn '';\n\t\t}\n" . $return, 'Acme\Scoped\wc_get_future_feature' ),
-			'class-named-like-a-function'     => array( $return, "\t\tnew \\Date();\n" . $return, 'Acme\Scoped\Date' ),
-			'callable-of-a-php-function'      => array( $return, "\t\t\\add_action( 'init', 'Brotli\\compress' );\n" . $return, 'Acme\Scoped\Brotli\compress' ),
-			'uppercased-function-exists'      => array( $return, "\t\t\\FUNCTION_EXISTS( 'Brotli\\compress' );\n" . $return, 'Acme\Scoped\Brotli\compress' ),
-			'nowdoc-after-a-blank-line'       => array( $return, "\t\t\$code = <<<'PHP'\n\n\t\t\t<?php \\wc_get_future_feature();\n\t\t\tPHP;\n" . $return, 'Acme\Scoped\wc_get_future_feature' ),
-			'class-in-a-constant-string'      => array( $return, "\t\t\\constant( 'Automattic\\\\WooCommerce\\\\Future\\\\Feature::FLAG' );\n" . $return, 'Acme\Scoped\Automattic\WooCommerce\Future\Feature' ),
-			'function-taken-for-a-class'      => array( $return, "\t\tnew \\Acme\\Commerce\\get_label_prefix();\n" . $return, 'Acme\Scoped\Acme\Commerce\get_label_prefix' ),
-			'namespace-taken-for-a-class'     => array( $return, "\t\tnew \\Acme\\Commerce\\Formats();\n" . $return, 'Acme\Scoped\Acme\Commerce\Formats' ),
-			'constant-in-another-case'        => array( $return, "\t\t\$label = \\Acme\\Commerce\\Label;\n" . $return, 'Acme\Scoped\Acme\Commerce\Label' ),
-			'function-imported-as-a-class'    => array( 'use Psr\Log\LoggerInterface;', "use Psr\\Log\\LoggerInterface;\nuse Acme\\Commerce\\get_label_prefix;", 'Acme\Scoped\Acme\Commerce\get_label_prefix' ),
+			'function-newer-than-the-stubs'   => array( '\wc_get_future_feature();', 'Acme\Scoped\wc_get_future_feature' ),
+			'class-string-newer-than-stubs'   => array( "\\class_exists( 'WC_Future_Feature' );", 'Acme\Scoped\WC_Future_Feature' ),
+			'namespace-import-of-a-host'      => array( 'use Automattic\WooCommerce\Future\Feature;', 'Acme\Scoped\Automattic\WooCommerce\Future\Feature', $import ),
+			'escape-sequence-taken-for-class' => array( "\$line_break = '\\\\r\\\\n';", 'Acme\Scoped\r\n' ),
+			'code-in-a-php-nowdoc'            => array( "\$code = <<<'PHP'\n<?php \\wc_get_future_feature();\nPHP;", 'Acme\Scoped\wc_get_future_feature' ),
+			'group-use-of-a-host'             => array( 'use Automattic\WooCommerce\Future\{Feature};', 'Acme\Scoped\Automattic\WooCommerce\Future\Feature', $import ),
+			'guard-newer-than-the-stubs'      => array( "if ( ! \\function_exists( 'wc_get_future_feature' ) ) { return ''; }", 'Acme\Scoped\wc_get_future_feature' ),
+			'class-named-like-a-function'     => array( 'new \Date();', 'Acme\Scoped\Date' ),
+			'callable-of-a-php-function'      => array( "\\add_action( 'init', 'Brotli\\compress' );", 'Acme\Scoped\Brotli\compress' ),
+			'uppercased-function-exists'      => array( "\\FUNCTION_EXISTS( 'Brotli\\compress' );", 'Acme\Scoped\Brotli\compress' ),
+			'nowdoc-after-a-blank-line'       => array( "\$code = <<<'PHP'\n\n<?php \\wc_get_future_feature();\nPHP;", 'Acme\Scoped\wc_get_future_feature' ),
+			'class-in-a-constant-string'      => array( "\\constant( 'Automattic\\\\WooCommerce\\\\Future\\\\Feature::FLAG' );", 'Acme\Scoped\Automattic\WooCommerce\Future\Feature' ),
+			'function-taken-for-a-class'      => array( 'new \Acme\Commerce\get_label_prefix();', 'Acme\Scoped\Acme\Commerce\get_label_prefix' ),
+			'namespace-taken-for-a-class'     => array( 'new \Acme\Commerce\Formats();', 'Acme\Scoped\Acme\Commerce\Formats' ),
+			'constant-in-another-case'        => array( '$label = \Acme\Commerce\Label;', 'Acme\Scoped\Acme\Commerce\Label' ),
+			'function-imported-as-a-class'    => array( 'use Acme\Commerce\get_label_prefix;', 'Acme\Scoped\Acme\Commerce\get_label_prefix', $import ),
 		);
 	}
 
@@ -376,8 +358,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 		ScopePhpDependencies::scope( $project );
 		$autoload = self::read( $project . '/vendor-prefixed/scoper-autoload.php' );
 		$packages = self::package_dirs( $project . '/vendor-prefixed' );
-		$section  = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\t\$credit = 'Translated by acme-commerce';\n\t\treturn \\__(", self::read( $section ) ) );
+		self::add_to_section( $project, "\$credit = 'Translated by acme-commerce';" );
 
 		try {
 			ScopePhpDependencies::scope( $project );
@@ -392,8 +373,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 	public function test_scope_run_reports_a_text_domain_quoted_inside_another_string(): void {
 		$project = self::make_project( array( 'acme/commerce' ) );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\t\$hint = 'Choose \"acme-commerce\" here';\n\t\treturn \\__(", self::read( $section ) ) );
+		self::add_to_section( $project, '$hint = \'Choose "acme-commerce" here\';' );
 
 		$this->expectException( \RuntimeException::class );
 		$this->expectExceptionMessageIsOrContains( "still contains the text domain 'acme-commerce'" );
@@ -403,8 +383,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 	public function test_a_double_quoted_text_domain_takes_the_project_s(): void {
 		$project = self::make_project( array( 'acme/commerce' ) );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\t\$other = \\__( 'Other', \"acme-commerce\" );\n\t\treturn \\__(", self::read( $section ) ) );
+		self::add_to_section( $project, '$other = \__( \'Other\', "acme-commerce" );' );
 
 		ScopePhpDependencies::scope( $project );
 
@@ -413,8 +392,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 	public function test_a_text_domain_in_the_php_code_of_a_nowdoc_takes_the_project_s(): void {
 		$project = self::make_project( array( 'acme/commerce' ) );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\t\$template = <<<'PHP'\n\t\t\t<?php return \\__( 'Other', 'acme-commerce' );\n\t\t\tPHP;\n\t\treturn \\__(", self::read( $section ) ) );
+		self::add_to_section( $project, "\$template = <<<'PHP'\n<?php return \\__( 'Other', 'acme-commerce' );\nPHP;" );
 
 		ScopePhpDependencies::scope( $project );
 
@@ -434,8 +412,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 	public function test_a_host_class_under_a_scoped_package_s_namespace_stays_global_in_strings(): void {
 		$project = self::make_project( array( 'acme/commerce' ), array( 'scoping-stubs' => array( './stubs/host-plugin.php', './stubs/gateway.php' ) ) );
 		\file_put_contents( $project . '/stubs/gateway.php', "<?php\n\nnamespace Acme\\Commerce\\Gateway;\n\nclass Checkout {}\n" );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\t\$checkout = 'Acme\\\\Commerce\\\\Gateway\\\\Checkout';\n\t\treturn \\__(", self::read( $section ) ) );
+		self::add_to_section( $project, "\$checkout = 'Acme\\\\Commerce\\\\Gateway\\\\Checkout';" );
 
 		ScopePhpDependencies::scope( $project );
 
@@ -445,8 +422,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 	public function test_a_scoped_package_s_namespace_string_is_prefixed_below_a_global_namespace(): void {
 		$project = self::make_project( array( 'acme/commerce' ), array( 'scoping-stubs' => array( './stubs/host-plugin.php', './stubs/acme.php' ) ) );
 		\file_put_contents( $project . '/stubs/acme.php', "<?php\n\nnamespace Acme;\n\nclass Host {}\n" );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\t\$root = 'Acme\\\\Commerce\\\\';\n\t\treturn \\__(", self::read( $section ) ) );
+		self::add_to_section( $project, "\$root = 'Acme\\\\Commerce\\\\';" );
 
 		ScopePhpDependencies::scope( $project );
 
@@ -457,8 +433,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 	public function test_a_symbol_a_stubs_file_declares_through_a_call_stays_global( string $stub, string $reference ): void {
 		$project = self::make_project( array( 'acme/commerce' ), array( 'scoping-stubs' => array( './stubs/host-plugin.php', './stubs/calls.php' ) ) );
 		\file_put_contents( $project . '/stubs/calls.php', "<?php\n\n$stub\n" );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\t$reference;\n\t\treturn \\__(", self::read( $section ) ) );
+		self::add_to_section( $project, "$reference;" );
 
 		ScopePhpDependencies::scope( $project );
 
@@ -484,7 +459,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 		$project = self::make_project( array( 'acme/commerce' ) );
 		\file_put_contents( $project . '/vendor/acme/commerce/lib/Mailer.php', "<?php\n\nnamespace $namespace;\n\nclass Mailer {}\n" );
 		if ( ! \is_null( $excluded ) ) {
-			\file_put_contents( $project . '/scoper.inc.php', \str_replace( 'return ( require', '$config = ( require', self::read( $project . '/scoper.inc.php' ) ) . "\$config['exclude-namespaces'][] = " . \var_export( $excluded, true ) . ";\n\nreturn \$config;\n" );
+			self::extend_config( $project, "\$config['exclude-namespaces'][] = " . \var_export( $excluded, true ) . ';' );
 		}
 
 		try {
@@ -507,8 +482,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 	public function test_scope_run_passes_a_nowdoc_php_scoper_leaves_unscoped(): void {
 		$project = self::make_project( array( 'acme/commerce' ) );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\t\$template = <<<'PHP'\n\n\t\t\t<?php namespace Generated; class Example {}\n\t\t\tPHP;\n\t\treturn \\__(", self::read( $section ) ) );
+		self::add_to_section( $project, "\$template = <<<'PHP'\n\n<?php namespace Generated; class Example {}\nPHP;" );
 
 		ScopePhpDependencies::scope( $project );
 
@@ -517,8 +491,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 	public function test_scope_run_passes_a_nowdoc_that_does_not_parse_as_php(): void {
 		$project = self::make_project( array( 'acme/commerce' ) );
-		$section = $project . '/vendor' . self::SECTION;
-		\file_put_contents( $section, \str_replace( "\t\treturn \\__(", "\t\t\$template = <<<'PHP'\n\t\t\t<?php return %s;\n\t\t\tPHP;\n\t\treturn \\__(", self::read( $section ) ) );
+		self::add_to_section( $project, "\$template = <<<'PHP'\n<?php return %s;\nPHP;" );
 
 		ScopePhpDependencies::scope( $project );
 
@@ -634,7 +607,7 @@ final class ScopePhpDependenciesTest extends TestCase {
 		$project = self::make_project( array( 'acme/loader' ) );
 		\mkdir( $project . '/src' );
 		\file_put_contents( $project . '/src/Plugin.php', "<?php\n" );
-		\file_put_contents( $project . '/scoper.inc.php', \str_replace( 'return ( require', '$config = ( require', self::read( $project . '/scoper.inc.php' ) ) . "\$config['output-dir'] = __DIR__ . '/src';\n\nreturn \$config;\n" );
+		self::extend_config( $project, "\$config['output-dir'] = __DIR__ . '/src';" );
 
 		ScopePhpDependencies::scope( $project );
 
@@ -731,6 +704,19 @@ final class ScopePhpDependenciesTest extends TestCase {
 
 		self::record_installed_packages( $project . '/' . $vendor, $manifest, $packages );
 		return $project;
+	}
+
+	protected static function add_to_section( string $project, string $code, string $before = self::SECTION_RETURN ): void {
+		$section = $project . '/vendor' . self::SECTION;
+		$edited  = \str_replace( $before, "$code\n$before", self::read( $section ), $count );
+		self::assertSame( 1, $count );
+		\file_put_contents( $section, $edited );
+	}
+
+	protected static function extend_config( string $project, string $code ): void {
+		$edited = \str_replace( 'return ( require', '$config = ( require', self::read( $project . '/scoper.inc.php' ), $count );
+		self::assertSame( 1, $count );
+		\file_put_contents( $project . '/scoper.inc.php', "$edited$code\nreturn \$config;\n" );
 	}
 
 	protected static function package_dirs( string $output_dir ): array {

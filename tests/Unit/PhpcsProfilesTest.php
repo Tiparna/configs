@@ -22,23 +22,6 @@ final class PhpcsProfilesTest extends TestCase {
 		new Filesystem()->remove( $this->scan_dir );
 	}
 
-	public static function provide_profiles(): array {
-		return array(
-			'production' => array( 'phpcs.dist.xml' ),
-			'tests'      => array( 'phpcs.tests.dist.xml' ),
-		);
-	}
-
-	#[DataProvider( 'provide_profiles' )]
-	public function test_profile_excludes_vendor_directories_case_sensitively( string $profile ): void {
-		foreach ( array( 'vendor', 'vendor-prefixed', 'src/Vendor' ) as $dir ) {
-			\mkdir( $this->scan_dir . '/' . $dir, 0777, true );
-			\file_put_contents( $this->scan_dir . '/' . $dir . '/x.php', "<?php declare( strict_types=1 );\n\n\$a = [];\n" );
-		}
-
-		self::assertSame( array( 'src/Vendor/x.php' ), \array_keys( $this->scan( self::RULESET_DIR . '/' . $profile ) ) );
-	}
-
 	public function test_production_profile_scans_a_project_s_own_files_and_skips_tooling_and_generated_ones(): void {
 		$scanned = array( 'includes/class-asset.php', 'patterns/example.php', 'src/Asset.php', 'src/Bin/Command.php', 'src/ScriptAsset.php', 'src/Search/Index.php', 'src/Tests/Harness.php', 'src/Vendor/Payout.php' );
 		$skipped = array( 'bin/tool.php', 'blocks/build/blocks-manifest.php', 'build/index.asset.php', 'languages/acme-de_DE.l10n.php', 'node_modules/lib.php', 'tests/lib.php', 'vendor/lib.php', 'vendor-prefixed/acme/lib.php' );
@@ -56,12 +39,16 @@ final class PhpcsProfilesTest extends TestCase {
 		self::assertSame( $scanned, $reported );
 	}
 
-	public function test_tests_profile_scans_a_tests_directory_the_production_profile_skips(): void {
-		\mkdir( $this->scan_dir . '/tests' );
-		\file_put_contents( $this->scan_dir . '/tests/x.php', "<?php declare( strict_types=1 );\n\n\$a = [];\n" );
+	public function test_tests_profile_scans_a_tests_directory_and_skips_vendor_directories(): void {
+		foreach ( array( 'src/Vendor', 'tests', 'vendor', 'vendor-prefixed' ) as $dir ) {
+			\mkdir( $this->scan_dir . '/' . $dir, 0777, true );
+			\file_put_contents( $this->scan_dir . '/' . $dir . '/x.php', "<?php declare( strict_types=1 );\n\n\$a = [];\n" );
+		}
 
-		self::assertSame( array( 'tests/x.php' ), \array_keys( $this->scan( self::RULESET_DIR . '/phpcs.tests.dist.xml' ) ) );
-		self::assertSame( array(), $this->scan( self::RULESET_DIR . '/phpcs.dist.xml' ) );
+		$reported = \array_keys( $this->scan( self::RULESET_DIR . '/phpcs.tests.dist.xml' ) );
+		\sort( $reported );
+
+		self::assertSame( array( 'src/Vendor/x.php', 'tests/x.php' ), $reported );
 	}
 
 	public function test_production_profile_accepts_slashes_between_hook_name_levels(): void {
