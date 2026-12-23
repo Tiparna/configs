@@ -59,10 +59,10 @@
 	"prefer-stable": true,
 
 	"autoload": {
-		"classmap": [
-			"php/composer",
-			"php/phpstan"
-		]
+		"psr-4": {
+			"Tiparna\\Config\\Composer\\": "php/composer/",
+			"Tiparna\\Config\\PHPStan\\": "php/phpstan/"
+		}
 	},
 	"autoload-dev": {
 		"psr-4": {
