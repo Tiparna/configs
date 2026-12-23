@@ -357,26 +357,23 @@ jobs:
           entries=$(unzip -Z1 "$PLUGIN_SLUG.zip")
           status=0
           while IFS= read -r entry; do
-            case "$entry" in
-              "$PLUGIN_SLUG/node_modules/"*|"$PLUGIN_SLUG/"*/node_modules/*|"$PLUGIN_SLUG/tests/"*|"$PLUGIN_SLUG/"*/tests/*|"$PLUGIN_SLUG/vendor/bin/"*|"$PLUGIN_SLUG/"*/vendor/bin/* \
-                |"$PLUGIN_SLUG/.git/"*|"$PLUGIN_SLUG/.github/"*|"$PLUGIN_SLUG/.idea/"*|"$PLUGIN_SLUG/.vscode/"*|"$PLUGIN_SLUG/.wordpress-org/"* \
-                |"$PLUGIN_SLUG/.editorconfig"|"$PLUGIN_SLUG/.gitattributes"|"$PLUGIN_SLUG/.gitignore"|"$PLUGIN_SLUG/.distignore"|"$PLUGIN_SLUG/AGENTS.md"|"$PLUGIN_SLUG/CLAUDE.md"|"$PLUGIN_SLUG/CONTRIBUTING.md"|"$PLUGIN_SLUG/SECURITY.md"|"$PLUGIN_SLUG/changelog/"* \
-                |"$PLUGIN_SLUG/composer.json"|"$PLUGIN_SLUG/composer.lock"|"$PLUGIN_SLUG/package.json"|"$PLUGIN_SLUG/package-lock.json" \
-                |"$PLUGIN_SLUG/phpcs"*.xml*|"$PLUGIN_SLUG/.phpcs"*.xml*|"$PLUGIN_SLUG/phpstan"*.neon*|"$PLUGIN_SLUG/.phpstan"*.neon* \
-                |"$PLUGIN_SLUG/phpunit"*.xml*|"$PLUGIN_SLUG/.phpunit.result.cache"|"$PLUGIN_SLUG/.phpunit.cache/"*|"$PLUGIN_SLUG/infection.json"|"$PLUGIN_SLUG/infection.json."* \
-                |"$PLUGIN_SLUG/eslint.config."*|"$PLUGIN_SLUG/stylelint.config."*|"$PLUGIN_SLUG/tsconfig.json"|"$PLUGIN_SLUG/playwright.config."*|"$PLUGIN_SLUG/postcss.config."* \
-                |"$PLUGIN_SLUG/scoper.inc.php"|"$PLUGIN_SLUG/.wp-env"*)
+            path="${entry#"$PLUGIN_SLUG"}"
+            case "$path" in
+              */node_modules/*|*/tests/*|*/vendor/bin/* \
+                |/.git/*|/.github/*|/.idea/*|/.vscode/*|/.wordpress-org/* \
+                |/.editorconfig|/.gitattributes|/.gitignore|/.distignore|/AGENTS.md|/CLAUDE.md|/CONTRIBUTING.md|/SECURITY.md|/changelog/* \
+                |/composer.json|/composer.lock|/package.json|/package-lock.json \
+                |/phpcs*.xml*|/.phpcs*.xml*|/phpstan*.neon*|/.phpstan*.neon* \
+                |/phpunit*.xml*|/.phpunit.result.cache|/.phpunit.cache/*|/infection.json|/infection.json.* \
+                |/eslint.config.*|/stylelint.config.*|/tsconfig.json|/playwright.config.*|/postcss.config.* \
+                |/scoper.inc.php|/.wp-env*)
                 echo "::error::Archive must not contain $entry."
                 status=1
                 ;;
               # Bundled certificates are runtime resources, and this arm stays ahead of the secret arm below because case stops at the first match.
-              "$PLUGIN_SLUG/vendor/"*.pem|"$PLUGIN_SLUG/"*"/vendor/"*.pem|"$PLUGIN_SLUG/vendor-prefixed/"*.pem)
+              */vendor/*.pem|/vendor-prefixed/*.pem)
                 ;;
-              "$PLUGIN_SLUG/.env"*|"$PLUGIN_SLUG/"*"/.env"* \
-                |"$PLUGIN_SLUG/.npmrc"|"$PLUGIN_SLUG/"*"/.npmrc" \
-                |"$PLUGIN_SLUG/auth.json"|"$PLUGIN_SLUG/"*"/auth.json" \
-                |"$PLUGIN_SLUG/id_rsa"*|"$PLUGIN_SLUG/"*"/id_rsa"* \
-                |"$PLUGIN_SLUG/"*.pem|"$PLUGIN_SLUG/"*.key)
+              */.env*|*/.npmrc|*/auth.json|*/id_rsa*|*.pem|*.key)
                 echo "::error::Archive must not contain secret file $entry."
                 status=1
                 ;;
