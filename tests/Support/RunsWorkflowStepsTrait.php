@@ -83,6 +83,11 @@ trait RunsWorkflowStepsTrait {
 		self::fail( "No step named '$name'." );
 	}
 
+	protected static function step_order( array $job, array $names ): array {
+		self::assertIsArray( $job['steps'] ?? null );
+		return \array_values( \array_intersect( \array_column( $job['steps'], 'name' ), $names ) );
+	}
+
 	protected function run_step( string $workflow, string $job, string $name, array $env ): array {
 		$step   = self::step( self::job( $workflow, $job ), $name );
 		$script = $step['run'] ?? null;

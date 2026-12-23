@@ -758,6 +758,12 @@ final class ReleaseWorkflowTest extends TestCase {
 		self::assertSame( array( "$tools/vendor/bin" ), $result['path'] );
 	}
 
+	public function test_both_digests_are_recorded_before_plugin_check_runs(): void {
+		$order = array( 'Record the archive digest', 'Prepare the wp.org assets artifact', 'Run Plugin Check' );
+
+		self::assertSame( $order, self::step_order( self::job( 'reusable-release.yml', 'build' ), $order ) );
+	}
+
 	public static function provide_wp_env_config_files(): array {
 		return array(
 			'default-config' => array( '', 'start' ),

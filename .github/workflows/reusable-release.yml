@@ -388,6 +388,23 @@ jobs:
           digest=$(sha256sum "$PLUGIN_SLUG.zip" | awk '{print $1}')
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
+      - name: Prepare the wp.org assets artifact
+        id: wp-org-assets
+        if: ${{ inputs.wp-org }}
+        working-directory: ${{ inputs.project-path }}
+        run: |
+          rm -rf wp-org-assets-artifact
+          mkdir -p wp-org-assets-artifact
+          if [ -d .wordpress-org ]; then
+            cp -RL .wordpress-org/. wp-org-assets-artifact/
+            # upload-artifact leaves out hidden files and uploads a link as its target, so the artifact and its digest hold only what it uploads.
+            find wp-org-assets-artifact -mindepth 1 -name '.*' -prune -exec rm -rf {} +
+          fi
+          # A placeholder keeps the artifact non-empty, so the deploy job's download succeeds for a plugin without .wordpress-org/.
+          touch wp-org-assets-artifact/__artifact_keep__
+          assets_digest=$(cd wp-org-assets-artifact && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}')
+          echo "assets-digest=$assets_digest" >> "$GITHUB_OUTPUT"
+
       - name: Prepare the Plugin Check build
         if: ${{ inputs.plugin-check }}
         working-directory: ${{ inputs.project-path }}
@@ -413,23 +430,6 @@ jobs:
           name: ${{ inputs.plugin-slug }}-zip
           path: ${{ inputs.project-path }}/${{ inputs.plugin-slug }}.zip
           retention-days: 30
-
-      - name: Prepare the wp.org assets artifact
-        id: wp-org-assets
-        if: ${{ inputs.wp-org }}
-        working-directory: ${{ inputs.project-path }}
-        run: |
-          rm -rf wp-org-assets-artifact
-          mkdir -p wp-org-assets-artifact
-          if [ -d .wordpress-org ]; then
-            cp -RL .wordpress-org/. wp-org-assets-artifact/
-            # upload-artifact leaves out hidden files and uploads a link as its target, so the artifact and its digest hold only what it uploads.
-            find wp-org-assets-artifact -mindepth 1 -name '.*' -prune -exec rm -rf {} +
-          fi
-          # A placeholder keeps the artifact non-empty, so the deploy job's download succeeds for a plugin without .wordpress-org/.
-          touch wp-org-assets-artifact/__artifact_keep__
-          assets_digest=$(cd wp-org-assets-artifact && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}')
-          echo "assets-digest=$assets_digest" >> "$GITHUB_OUTPUT"
 
       - name: Upload the wp.org assets artifact
         if: ${{ inputs.wp-org }}
@@ -487,6 +487,23 @@ jobs:
         with:
           node-version-file: ${{ inputs.project-path }}/package.json
           package-manager-cache: false
+
+      # Node can bundle an older npm than the project requires, so npm installs from this workflow's own commit of configs, whose lock Dependabot keeps current.
+      - name: Check out npm
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .npm-tools
+          sparse-checkout: node/npm
+          persist-credentials: false
+
+      - name: Install npm
+        run: |
+          # Outside the workspace, the checkout stays out of the project's own checks.
+          mv .npm-tools "$RUNNER_TEMP/npm-tools"
+          npm ci --prefix "$RUNNER_TEMP/npm-tools/node/npm" --ignore-scripts --no-audit --no-fund
+          echo "$RUNNER_TEMP/npm-tools/node/npm/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Install Composer dependencies
         working-directory: ${{ inputs.project-path }}

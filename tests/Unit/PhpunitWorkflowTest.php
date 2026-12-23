@@ -84,18 +84,9 @@ final class PhpunitWorkflowTest extends TestCase {
 	}
 
 	public function test_the_site_s_php_override_runs_after_the_resolved_php_and_before_the_start(): void {
-		$steps = self::job( 'reusable-phpunit.yml', 'phpunit' )['steps'] ?? null;
-		self::assertIsArray( $steps );
-
 		$order = array( "Resolve the site's PHP", "Override the site's PHP", 'Start wp-env' );
-		$names = array();
-		foreach ( $steps as $step ) {
-			if ( \is_array( $step ) && \in_array( $step['name'] ?? null, $order, true ) ) {
-				$names[] = $step['name'];
-			}
-		}
 
-		self::assertSame( $order, $names );
+		self::assertSame( $order, self::step_order( self::job( 'reusable-phpunit.yml', 'phpunit' ), $order ) );
 	}
 
 	public function test_the_end_to_end_workflow_resolves_the_site_s_php_with_this_workflow_s_step(): void {
