@@ -111,6 +111,7 @@ final class StubSymbolCollector extends NodeVisitorAbstract {
 			$value instanceof Node\Expr\ClassConstFetch && $value->class instanceof Node\Name && $value->name instanceof Node\Identifier && 'class' === $value->name->toLowerString() => $value->class->toString(),
 			default => null,
 		};
+
 		return \is_null( $name ) ? null : array( 'define' === $function ? 'constant' : 'class', $name );
 	}
 

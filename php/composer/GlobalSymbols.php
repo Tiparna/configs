@@ -78,8 +78,8 @@ final class GlobalSymbols {
 		foreach ( \array_unique( $files ) as $file ) {
 			try {
 				$statements = $parser->parse( self::read( $file ) ) ?? array();
-			} catch ( Error $error ) {
-				throw new \RuntimeException( "Could not parse '$file', whose symbols the run keeps global: " . $error->getMessage(), 0, $error );
+			} catch ( Error $exception ) {
+				throw new \RuntimeException( "Could not parse '$file', whose symbols the run keeps global: " . $exception->getMessage(), 0, $exception );
 			}
 
 			$collector = new StubSymbolCollector();

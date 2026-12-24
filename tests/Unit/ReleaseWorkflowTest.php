@@ -45,6 +45,7 @@ final class ReleaseWorkflowTest extends TestCase {
 			self::assertSame( 1, $result['status'], $result['output'] );
 			self::assertMatchesRegularExpression( '/^::error::.*' . \preg_quote( $named, '/' ) . '/m', $result['output'] );
 			self::assertSame( array(), $result['env'] );
+
 			return;
 		}
 
@@ -147,6 +148,7 @@ final class ReleaseWorkflowTest extends TestCase {
 				'requires-plugins' => array( 'woocommerce' ),
 			),
 		);
+
 		return array(
 			'woocommerce-header-covers-a-package'       => array(
 				array(
@@ -394,6 +396,7 @@ final class ReleaseWorkflowTest extends TestCase {
 		$autoloader = 'vendor-prefixed/scoper-autoload.php';
 		$client     = 'vendor-prefixed/acme/library/src/Client.php';
 		$server     = 'vendor-prefixed/acme/library/src/Server.php';
+
 		return array(
 			'every-scoped-file-shipped' => array( array( 'acme-plugin.php', $autoloader, $client, $server ), true, 0, '' ),
 			'autoloader-missing'        => array( array( 'acme-plugin.php', $client, $server ), true, 1, 'scoper-autoload.php' ),
@@ -430,6 +433,7 @@ final class ReleaseWorkflowTest extends TestCase {
 	public static function provide_provenance_runs(): array {
 		$required = '[".github/workflows/tests.yml", ".github/workflows/quality.yml"]';
 		$tests    = self::workflow_run( '.github/workflows/tests.yml' );
+
 		return array(
 			'every-required-workflow-passed' => array( $required, array( $tests, self::workflow_run( '.github/workflows/quality.yml' ) ), 0, '' ),
 			'one-required-workflow-missing'  => array( $required, array( $tests ), 1, '.github/workflows/quality.yml' ),
@@ -720,6 +724,7 @@ final class ReleaseWorkflowTest extends TestCase {
 			self::assertFalse( \is_link( (string) $file ), "$file is a symbolic link." );
 			$files[] = \substr( (string) $file, \strlen( $this->work_dir . '/project/wp-org-assets-artifact/' ) );
 		}
+
 		\sort( $files );
 
 		self::assertSame( array( '__artifact_keep__', 'banner-772x250.png', 'icon-256x256.png' ), $files );
@@ -787,6 +792,7 @@ final class ReleaseWorkflowTest extends TestCase {
 			'core'     => null,
 			'mappings' => $built,
 		);
+
 		return array(
 			'standard-config'               => array(
 				'',

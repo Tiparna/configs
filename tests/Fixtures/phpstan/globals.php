@@ -5,7 +5,7 @@ namespace Acme\Fixtures;
 /**
  * Returns a post's title.
  *
- * @global \wpdb $wpdb The database connection.
+ * @global \wpdb $wpdb The WordPress database connection.
  */
 function read_title( int $post_id ): ?string {
 	global $wpdb;
@@ -34,7 +34,7 @@ final class CurrentPost {
 	/**
 	 * Returns the current post's title, after flushing the connection.
 	 *
-	 * @global \wpdb         $wpdb The database connection.
+	 * @global \wpdb         $wpdb The WordPress database connection.
 	 * @global \WP_Post|null $post The current post.
 	 */
 	public static function get_title(): string {
@@ -48,7 +48,7 @@ final class CurrentPost {
 /**
  * Flushes the connection, which the statement's own docblock declares set.
  *
- * @global \wpdb|null $wpdb The database connection, if any.
+ * @global \wpdb|null $wpdb The WordPress database connection, if any.
  */
 function flush_declared_connection(): void {
 	/** @var \wpdb $wpdb */
@@ -60,7 +60,7 @@ function flush_declared_connection(): void {
 /**
  * Sorts the ids, then flushes the connection.
  *
- * @global \wpdb $wpdb The database connection.
+ * @global \wpdb $wpdb The WordPress database connection.
  *
  * @param list<int> $ids The ids.
  *

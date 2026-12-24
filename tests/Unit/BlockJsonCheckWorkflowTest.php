@@ -64,6 +64,7 @@ final class BlockJsonCheckWorkflowTest extends TestCase {
 			BASH;
 		$this->write_executable( 'bin/ajv', $script );
 		$this->stub_curl( '', '{}' );
+
 		return $this->run_step(
 			'reusable-block-json-check.yml',
 			'validate',

@@ -212,8 +212,8 @@ final class ScopePhpDependencies {
 			$collector->file = $scoped_file->getPathname();
 			try {
 				$statements = $parser->parse( $scoped_file->getContents() ) ?? array();
-			} catch ( Error $error ) {
-				throw new \RuntimeException( "Could not parse the scoped file '" . $scoped_file->getPathname() . "': " . $error->getMessage(), 0, $error );
+			} catch ( Error $exception ) {
+				throw new \RuntimeException( "Could not parse the scoped file '" . $scoped_file->getPathname() . "': " . $exception->getMessage(), 0, $exception );
 			}
 
 			new NodeTraverser( new NameResolver(), new ParentConnectingVisitor(), $collector )->traverse( $statements );

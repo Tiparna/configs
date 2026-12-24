@@ -19,6 +19,6 @@ class Example {
 	 * @return string
 	 */
 	public function say_hello( string $name ): string {
-		return "Hello, {$name}!";
+		return "Hello, $name!";
 	}
 }

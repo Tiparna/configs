@@ -69,6 +69,7 @@ trait RunsWorkflowStepsTrait {
 		self::assertIsArray( $definition['jobs'] ?? null );
 		$job_definition = $definition['jobs'][ $job ] ?? null;
 		self::assertIsArray( $job_definition, "No job '$job' in $workflow." );
+
 		return $job_definition;
 	}
 
