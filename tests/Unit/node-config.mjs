@@ -67,6 +67,7 @@ test( 'eslint.config.base.mjs', async () => {
 			`probe.test.${ extension } does not get the test-unit rules`
 		);
 	}
+
 	for ( const path of [
 		'tests/Fixtures/node-config/probe.jsx',
 		'tests/Fixtures/node-config/probe.spec.ts',
@@ -80,6 +81,7 @@ test( 'eslint.config.base.mjs', async () => {
 			`${ path } does not get the test-unit rules`
 		);
 	}
+
 	for ( const name of [ 'probe.test.js.snap', 'probe.test.json' ] ) {
 		const config = await eslint.calculateConfigForFile(
 			resolve( `tests/Fixtures/node-config/${ name }` )
@@ -106,6 +108,7 @@ test( 'eslint.config.base.mjs', async () => {
 			`${ path } gets the test-unit rules`
 		);
 	}
+
 	for ( const path of [
 		'build/x.js',
 		'node_modules/x.js',
@@ -209,6 +212,7 @@ test( 'tsconfig.base.json', () => {
 	if ( emitted ) {
 		rmSync( 'tests/Fixtures/node-config/probe.js' );
 	}
+
 	assert.ok( ! emitted, 'tsc emitted probe.js' );
 } );
 

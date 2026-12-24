@@ -25,6 +25,7 @@ final class SettingsSection extends \Automattic\WooCommerce\Admin\Settings\Setti
 		$formats    = 'Acme\\Commerce\\Formats\\';
 		$csv        = '\\Acme\\Commerce\\Formats\\Csv';
 		$prefix     = \Acme\Commerce\get_label_prefix() . \Acme\Commerce\LABEL;
+
 		return \__( 'Commerce', 'acme-commerce' );
 	}
 

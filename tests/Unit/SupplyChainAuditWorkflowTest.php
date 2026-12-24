@@ -88,6 +88,7 @@ final class SupplyChainAuditWorkflowTest extends TestCase {
 	protected function audit( ?string $fixture, string $fail_on_findings ): array {
 		$report = \is_null( $fixture ) ? '/dev/null' : __DIR__ . '/../Fixtures/composer-audit/' . $fixture;
 		$this->write_executable( 'bin/composer', "#!/usr/bin/env bash\ncat " . \escapeshellarg( $report ) . "\nexit 1\n" );
+
 		return $this->run_step(
 			'reusable-supply-chain-audit.yml',
 			'composer-audit',

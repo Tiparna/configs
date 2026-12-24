@@ -20,7 +20,7 @@ body:
     id: commit
     attributes:
       label: tiparna/configs version
-      placeholder: 'v2.0.0, or trunk@<sha>'
+      placeholder: 'x.y.z or trunk@<sha>'
     validations:
       required: true
 

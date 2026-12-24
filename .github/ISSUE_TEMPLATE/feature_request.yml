@@ -11,7 +11,7 @@ body:
         - PHPCS rulesets
         - PHPStan config
         - New reusable GitHub Actions workflow
-        - Existing reusable workflow (new input/option)
+        - Existing reusable workflow (new input or option)
         - Node config (eslint, stylelint, playwright, tsconfig)
         - New area or unsure
     validations:
@@ -21,7 +21,7 @@ body:
     id: problem
     attributes:
       label: Problem
-      description: What is the consumer-facing problem this would solve?
+      description: What problem would this solve, and for whom?
     validations:
       required: true
 
@@ -29,7 +29,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: How would you imagine this looking? Code or YAML samples welcome.
+      description: How would it work? Code samples are welcome.
     validations:
       required: true
 
@@ -37,7 +37,7 @@ body:
     id: alternatives
     attributes:
       label: Alternatives considered
-      description: What other approaches did you weigh? Why this one?
+      description: What other approaches did you weigh, and why this one?
 
   - type: dropdown
     id: breaking

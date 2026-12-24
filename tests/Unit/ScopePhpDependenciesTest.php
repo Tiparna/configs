@@ -726,24 +726,28 @@ final class ScopePhpDependenciesTest extends TestCase {
 	protected static function package_dirs( string $output_dir ): array {
 		$package_dirs = \glob( $output_dir . '/*/*', \GLOB_ONLYDIR );
 		self::assertIsArray( $package_dirs );
+
 		return \array_map( static fn ( string $dir ): string => \substr( $dir, \strlen( $output_dir ) + 1 ), $package_dirs );
 	}
 
 	protected static function entries( string $dir ): array {
 		$entries = \scandir( $dir );
 		self::assertIsArray( $entries );
+
 		return \array_values( \array_diff( $entries, array( '.', '..' ) ) );
 	}
 
 	protected static function decode( string $file ): array {
 		$decoded = \json_decode( self::read( $file ), true, flags: \JSON_THROW_ON_ERROR );
 		self::assertIsArray( $decoded );
+
 		return $decoded;
 	}
 
 	protected static function read( string $file ): string {
 		$contents = \file_get_contents( $file );
 		self::assertIsString( $contents );
+
 		return $contents;
 	}
 }
