@@ -140,12 +140,17 @@ final class ScopedPackages {
 	 * @param   array<array-key, mixed> $package      The package's installed.json entry.
 	 * @param   bool                    $refuse_links Whether a symbolic link fails the call.
 	 *
-	 * @throws  \RuntimeException Thrown when the package directory does not exist, or is a symbolic link that $refuse_links forbids.
+	 * @throws  \RuntimeException Thrown when the package's entry holds no path, or its directory does not exist or is a symbolic link that $refuse_links forbids.
 	 *
 	 * @return  string
 	 */
 	protected static function directory( string $vendor_dir, string $name, array $package, bool $refuse_links ): string {
-		$path = $vendor_dir . '/composer/' . ( \is_string( $package['install-path'] ?? null ) ? \rtrim( $package['install-path'], '/' ) : '../' . $name );
+		$install_path = $package['install-path'] ?? null;
+		if ( ! \is_string( $install_path ) ) {
+			throw new \RuntimeException( "Composer recorded no install path for '$name' in '$vendor_dir'." );
+		}
+
+		$path = $vendor_dir . '/composer/' . \rtrim( $install_path, '/' );
 		if ( $refuse_links && \is_link( $path ) ) { // php-scoper reads files by their real path, which would put them outside the vendor directory.
 			throw new \RuntimeException( "'$path' is a symbolic link. Install path repositories with the symlink option set to false." );
 		}

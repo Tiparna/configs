@@ -120,6 +120,46 @@ final class ScopedPackagesTest extends TestCase {
 		self::assertSame( array( 'acme/app' ), \array_keys( ScopedPackages::resolve( $this->vendor_dir, array( 'acme/app', '!acme/fork' ) )['scoped'] ) );
 	}
 
+	public function test_a_dropped_metapackage_has_no_directory(): void {
+		$metapackage = self::package(
+			'acme/bundle',
+			array(
+				'type'         => 'metapackage',
+				'install-path' => null,
+			)
+		);
+		$this->install( array( self::package( 'acme/app' ), $metapackage ), array() );
+
+		self::assertSame( array(), ScopedPackages::resolve( $this->vendor_dir, array( 'acme/app', '!acme/bundle' ) )['dropped'] );
+	}
+
+	public function test_a_dropped_package_can_be_a_symbolic_link(): void {
+		$this->install( array( self::package( 'acme/app' ), self::package( 'acme/polyfill' ) ), array() );
+		$source = \dirname( $this->vendor_dir ) . '/polyfill';
+		\rename( $this->vendor_dir . '/acme/polyfill', $source );
+		\symlink( $source, $this->vendor_dir . '/acme/polyfill' );
+
+		self::assertSame( array( 'acme/polyfill' => $source ), ScopedPackages::resolve( $this->vendor_dir, array( 'acme/app', '!acme/polyfill' ) )['dropped'] );
+	}
+
+	#[DataProvider( 'provide_packages_without_a_directory' )]
+	public function test_a_package_without_a_directory_fails( array $links, string $message ): void {
+		$this->install( array( self::package( 'acme/app', $links ) ), array() );
+		\rmdir( $this->vendor_dir . '/acme/app' );
+
+		$this->expectException( \RuntimeException::class );
+		$this->expectExceptionMessageIsOrContains( $message );
+
+		ScopedPackages::resolve( $this->vendor_dir, array( 'acme/app' ) );
+	}
+
+	public static function provide_packages_without_a_directory(): array {
+		return array(
+			'removed-directory' => array( array(), "'acme/app' is not installed at '" ),
+			'no-recorded-path'  => array( array( 'install-path' => null ), "Composer recorded no install path for 'acme/app'" ),
+		);
+	}
+
 	public function test_a_dependency_nothing_installs_replaces_or_provides_fails(): void {
 		$this->install( array( self::package( 'acme/app', array( 'require' => array( 'acme/absent' => '*' ) ) ) ), array() );
 
