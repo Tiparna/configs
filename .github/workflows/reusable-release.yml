@@ -380,7 +380,7 @@ jobs:
                 |/.editorconfig|/.gitattributes|/.gitignore|/.distignore|/AGENTS.md|/CLAUDE.md|/CONTRIBUTING.md|/SECURITY.md|/changelog/* \
                 |/composer.json|/composer.lock|/package.json|/package-lock.json \
                 |/phpcs*.xml*|/.phpcs*.xml*|/phpstan*.neon*|/.phpstan*.neon* \
-                |/phpunit*.xml*|/.phpunit.result.cache|/.phpunit.cache/*|/infection.json|/infection.json.* \
+                |/phpunit*.xml*|/.phpunit.result.cache|/.phpunit.cache/*|/infection*.json* \
                 |/eslint.config.*|/stylelint.config.*|/tsconfig.json|/playwright.config.*|/postcss.config.* \
                 |/scoper.inc.php|/.wp-env*)
                 echo "::error::Archive must not contain $entry."
