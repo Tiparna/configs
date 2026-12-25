@@ -372,6 +372,7 @@ final class ReleaseWorkflowTest extends TestCase {
 			'contributing-guide'         => array( 'CONTRIBUTING.md', 1 ),
 			'security-policy'            => array( 'SECURITY.md', 1 ),
 			'postcss-config'             => array( 'postcss.config.js', 1 ),
+			'mutation-config'            => array( 'infection.integration.json', 1 ),
 			'changelog-fragment'         => array( 'changelog/fix-the-thing', 1 ),
 			'node-modules'               => array( 'node_modules/x', 1 ),
 			'secret-env-file'            => array( '.env', 1 ),

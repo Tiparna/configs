@@ -27,7 +27,7 @@ phpstan*.neon*
 phpunit*.xml*
 .phpunit.result.cache
 .phpunit.cache
-infection.json*
+infection*.json*
 eslint.config.*
 stylelint.config.*
 tsconfig.json
